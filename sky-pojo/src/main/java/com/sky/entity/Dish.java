@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 菜品
+ * Dish
  */
 @Data
 @Builder
@@ -22,22 +22,22 @@ public class Dish implements Serializable {
 
     private Long id;
 
-    //菜品名称
+    //Dish name
     private String name;
 
-    //菜品分类id
+    //Dish category id
     private Long categoryId;
 
-    //菜品价格
+    //Dish price
     private BigDecimal price;
 
-    //图片
+    //Image
     private String image;
 
-    //描述信息
+    //Description
     private String description;
 
-    //0 停售 1 起售
+    //0 discontinued, 1 on sale
     private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

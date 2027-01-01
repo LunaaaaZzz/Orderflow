@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Slf4j
-@Api(tags = "工作台相关接口")
+@Api(tags = "Workspace APIs")
 @RequestMapping("/admin/workspace")
 @Validated
 public class WorkSapceController {
@@ -26,33 +26,33 @@ public class WorkSapceController {
     private WorkSpaceService workSpaceService;
 
     @GetMapping("/overviewOrders")
-    @ApiOperation("查询订单管理数据")
+    @ApiOperation("Get order management data")
     public Result<OrderOverViewVO> getOverviewOrders() {
-        log.info("查询订单管理数据");
+        log.info("Get order management data");
         OrderOverViewVO orderOverViewVO = workSpaceService.getOverviewOrders();
         return Result.success(orderOverViewVO);
     }
 
     @GetMapping("/overviewDishes")
-    @ApiOperation("查询菜品总览")
+    @ApiOperation("Get dish overview")
     public Result<DishOverViewVO> getOverviewDishes() {
-        log.info("查询菜品总览");
+        log.info("Get dish overview");
         DishOverViewVO dishOverViewVO = workSpaceService.getOverviewDishes();
         return Result.success(dishOverViewVO);
     }
 
     @GetMapping("/overviewSetmeals")
-    @ApiOperation("查询套餐总览")
+    @ApiOperation("Get set meal overview")
     public Result<SetmealOverViewVO> getOverviewSetmeals() {
-        log.info("查询菜品总览");
+        log.info("Get dish overview");
         SetmealOverViewVO setmealOverViewVO = workSpaceService.getOverviewSetmeals();
         return Result.success(setmealOverViewVO);
     }
 
     @GetMapping("/businessData")
-    @ApiOperation("查询运营数据")
+    @ApiOperation("Get business data")
     public Result<BusinessDataVO> getBusinessData() {
-        log.info("查询今日运营数据");
+        log.info("Get business data for today");
         BusinessDataVO businessDataVO = workSpaceService.getBusinessData();
         return Result.success(businessDataVO);
     }

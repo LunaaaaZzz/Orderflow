@@ -10,18 +10,18 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 @Data
-@ApiModel("订单支付请求模版")
+@ApiModel("Order payment request model")
 public class OrdersPaymentDTO implements Serializable {
 
-    //订单号
-    @ApiModelProperty(value = "订单号", required = true)
-    @NotBlank(message = "订单号不能为空")
+    //Order number
+    @ApiModelProperty(value = "Order number", required = true)
+    @NotBlank(message = "Order number is required")
     private String orderNumber;
 
-    //付款方式
-    @ApiModelProperty(value = "付款方式", required = true)
-    @NotNull(message = "付款方式不能为空")
-    @Range(min = 1L, max = 2L, message = "付款方式错误")
+    //Payment method
+    @ApiModelProperty(value = "Payment method", required = true)
+    @NotNull(message = "Payment method is required")
+    @Range(min = 1L, max = 2L, message = "Invalid payment method")
     private Integer payMethod = 1;
 
 }

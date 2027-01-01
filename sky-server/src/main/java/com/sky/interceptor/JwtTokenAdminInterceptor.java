@@ -15,7 +15,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * jwt令牌校验的拦截器
+ * jwt interceptor for token validation
  */
 @Component
 @Slf4j
@@ -25,7 +25,7 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
     private JwtProperties jwtProperties;
 
     /**
-     * 校验jwt
+     * Validate jwt
      *
      * @param request
      * @param response
@@ -34,34 +34,34 @@ public class JwtTokenAdminInterceptor implements HandlerInterceptor {
      * @throws Exception
      */
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        //判断当前拦截到的是Controller的方法还是其他资源
+        //Check whether the intercepted handler is a Controller method or another resource
         if (!(handler instanceof HandlerMethod)) {
-            //当前拦截到的不是动态方法，直接放行
+            //Not a dynamic method, let it through
             return true;
         }
 
-        //1、从请求头中获取令牌
+        //1. Get the token from the request header
         String token = request.getHeader(jwtProperties.getAdminTokenName());
 
-        //2、校验令牌
+        //2. Validate the token
         try {
-            log.info("jwt校验:{}", token);
+            log.info("Validate jwt: {}", token);
             Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
             Long empId = Long.valueOf(claims.get(JwtClaimsConstant.EMP_ID).toString());
-            BaseContext.setCurrentId(empId);  // 保存当前登录的员工id到threadLocal中
-            log.info("当前员工id：{}", empId);
-            //3、通过，放行
+            BaseContext.setCurrentId(empId);  // Save the current employee id in the ThreadLocal
+            log.info("Current employee id: {}", empId);
+            //3. Valid, let it through
             return true;
         } catch (ExpiredJwtException e) {
-            throw new BusinessException("token已过期");
+            throw new BusinessException("token has expired");
         } catch (Exception e){
-            throw new BusinessException("token不合法");
+            throw new BusinessException("token is invalid");
         }
     }
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
-        log.info("清除线程: " + Thread.currentThread().getId() + "中的threadLocal变量");
-        BaseContext.removeCurrentId(); // 清除避免内存溢出
+        log.info("Clearing ThreadLocal of thread: " + Thread.currentThread().getId());
+        BaseContext.removeCurrentId(); // Clear to avoid memory leaks
     }
 }

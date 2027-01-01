@@ -21,7 +21,7 @@ import javax.validation.Valid;
 
 @RestController("AdminOrderController")
 @Slf4j
-@Api(tags = "订单管理相关接口")
+@Api(tags = "Order management APIs")
 @Validated
 @RequestMapping("/admin/order")
 public class OrderController {
@@ -30,65 +30,65 @@ public class OrderController {
     private OrderService orderService;
 
     @GetMapping("/conditionSearch")
-    @ApiOperation("订单搜素")
+    @ApiOperation("Order search")
     public Result<PageResult<OrderVO>> getOrderListByCondition(OrdersPageQueryDTO ordersPageQueryDTO) {
-        log.info("后台订单管理分页查询，{}", ordersPageQueryDTO);
+        log.info("Admin order page query, {}", ordersPageQueryDTO);
         PageResult<OrderVO> orderVOPageResult = orderService.getOrderListByCondition(ordersPageQueryDTO);
         return Result.success(orderVOPageResult);
     }
 
     @GetMapping("/details/{id}")
-    @ApiOperation("查询订单详情")
-    public Result<OrderVO> getOrderDetail(@PathVariable @ApiParam(value = "订单ID", required = true) Long id) {
-        log.info("查询订单详情，ID：{}", id);
+    @ApiOperation("Get order details")
+    public Result<OrderVO> getOrderDetail(@PathVariable @ApiParam(value = "Order ID", required = true) Long id) {
+        log.info("Get order details, ID: {}", id);
         OrderVO orderVO = orderService.getOrderDetail(id);
         return Result.success(orderVO);
     }
 
     @PutMapping("/confirm")
-    @ApiOperation("接单")
+    @ApiOperation("Accept order")
     public Result<?> confirmOrder(@RequestBody @Valid OrdersConfirmDTO confirmDTO) {
-        log.info("商家接单：{}", confirmDTO);
+        log.info("Admin accepts order: {}", confirmDTO);
         orderService.confirmOrder(confirmDTO.getId());
         return Result.success();
     }
 
     @GetMapping("/statistics")
-    @ApiOperation("订单状态数量统计")
+    @ApiOperation("Order counts by status")
     public Result<OrderStatisticsVO> statistics() {
-        log.info("查询各个状态的订单数量");
+        log.info("Count orders in each status");
         OrderStatisticsVO statisticsVO = orderService.statistics();
         return Result.success(statisticsVO);
     }
 
     @PutMapping("/rejection")
-    @ApiOperation("拒单")
+    @ApiOperation("Reject order")
     public Result<?> rejectOrder(@RequestBody @Valid OrdersRejectionDTO ordersRejectionDTO) {
-        log.info("拒单，ID：{}，拒单原因：{}", ordersRejectionDTO.getId(), ordersRejectionDTO.getRejectionReason());
+        log.info("Reject order, ID: {}, rejection reason: {}", ordersRejectionDTO.getId(), ordersRejectionDTO.getRejectionReason());
         orderService.rejectOrder(ordersRejectionDTO);
         return Result.success();
     }
 
     @PutMapping("/cancel")
-    @ApiOperation("取消订单")
+    @ApiOperation("Cancel order")
     public Result<?> cancelOrder(@RequestBody @Valid OrdersCancelDTO ordersCancelDTO) {
-        log.info("后台取消订单, ID: {}, 取消原因：{}", ordersCancelDTO.getId(), ordersCancelDTO.getCancelReason());
+        log.info("Admin cancels order, ID: {}, Cancellation reason: {}", ordersCancelDTO.getId(), ordersCancelDTO.getCancelReason());
         orderService.adminCancelOrder(ordersCancelDTO);
         return Result.success();
     }
 
     @PutMapping("/delivery/{id}")
-    @ApiOperation("派送订单")
-    public Result<?> deliveryOrder(@PathVariable @ApiParam(value = "订单ID", required = true) Long id) {
-        log.info("派送订单，ID：{}", id);
+    @ApiOperation("Deliver order")
+    public Result<?> deliveryOrder(@PathVariable @ApiParam(value = "Order ID", required = true) Long id) {
+        log.info("Deliver order, ID: {}", id);
         orderService.deliveryOrder(id);
         return Result.success();
     }
 
     @PutMapping("/complete/{id}")
-    @ApiOperation("完成订单")
-    public Result<?> completeOrder(@PathVariable @ApiParam(value = "订单ID", required = true) Long id) {
-        log.info("完成订单，ID：{}", id);
+    @ApiOperation("Complete order")
+    public Result<?> completeOrder(@PathVariable @ApiParam(value = "Order ID", required = true) Long id) {
+        log.info("Complete order, ID: {}", id);
         orderService.completeOrder(id);
         return Result.success();
     }

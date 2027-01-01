@@ -7,19 +7,19 @@ import lombok.Data;
 import java.io.Serializable;
 
 @Data
-@ApiModel("员工列表查询对象")
+@ApiModel("Employee list query")
 public class EmployeePageQueryDTO implements Serializable {
 
-    //员工姓名
-    @ApiModelProperty("员工姓名")
+    //Employee name
+    @ApiModelProperty("Employee name")
     private String name;
 
-    //页码
-    @ApiModelProperty("页码")
+    //Page number
+    @ApiModelProperty("Page number")
     private int page = 1;
 
-    //每页显示记录数
-    @ApiModelProperty("每页数量")
+    //Records per page
+    @ApiModelProperty("Page size")
     private int pageSize = 10;
 
 }

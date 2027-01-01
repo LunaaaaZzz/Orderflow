@@ -13,32 +13,32 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
- * 菜品口味
+ * Dish flavors
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@ApiModel("菜品口味")
+@ApiModel("Dish flavors")
 public class DishFlavor implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("口味ID")
+    @ApiModelProperty("Flavors ID")
     private Long id;
 
-    //菜品id
-    @ApiModelProperty("菜品ID")
+    //Dish id
+    @ApiModelProperty("Dish ID")
     private Long dishId;
 
-    //口味名称
-    @ApiModelProperty("口味名称")
-    @NotBlank(message = "口味名称不能为空")
+    //Flavor name
+    @ApiModelProperty("Flavor name")
+    @NotBlank(message = "Flavor name is required")
     private String name;
 
-    //口味数据list
-    @ApiModelProperty("口味数据")
-    @NotBlank(message = "口味数据不能为空")
+    //Flavor values list
+    @ApiModelProperty("Flavor values")
+    @NotBlank(message = "Flavor values are required")
     private String value;
 
 }

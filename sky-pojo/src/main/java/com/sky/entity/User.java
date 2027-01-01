@@ -19,24 +19,24 @@ public class User implements Serializable {
 
     private Long id;
 
-    //微信用户唯一标识
+    //Unique WeChat user ID
     private String openid;
 
-    //姓名
+    //Name
     private String name;
 
-    //手机号
+    //Phone number
     private String phone;
 
-    //性别 0 女 1 男
+    //Gender: 0 female, 1 male
     private String sex;
 
-    //身份证号
+    //ID card number
     private String idNumber;
 
-    //头像
+    //Avatar
     private String avatar;
 
-    //注册时间
+    //Registration time
     private LocalDateTime createTime;
 }

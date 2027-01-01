@@ -13,37 +13,37 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * 套餐菜品关系
+ * Set meal dishes
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@ApiModel("套餐内菜品")
+@ApiModel("Dish in a set meal")
 public class SetmealDish implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     private Long id;
 
-    //套餐id
+    //Set meal id
     private Long setmealId;
 
-    //菜品id
-    @ApiModelProperty(value = "菜品ID", required = true)
-    @NotNull(message = "菜品ID不能为空")
+    //Dish id
+    @ApiModelProperty(value = "Dish ID", required = true)
+    @NotNull(message = "Dish ID is required")
     private Long dishId;
 
-    //菜品名称 （冗余字段）
+    //Dish name (redundant field)
     private String name;
 
-    //菜品原价
-    @ApiModelProperty(value = "菜品原价", required = true)
-    @Range(message = "菜品原价不合法")
+    //Dish original price
+    @ApiModelProperty(value = "Dish original price", required = true)
+    @Range(message = "Invalid dish original price")
     private BigDecimal price;
 
-    //份数
-    @ApiModelProperty(value = "菜品份数", required = true)
-    @Range(min = 1L, message = "菜品份数不合法")
+    //Copies
+    @ApiModelProperty(value = "Dish copies", required = true)
+    @Range(min = 1L, message = "Invalid dish copies")
     private Integer copies;
 }

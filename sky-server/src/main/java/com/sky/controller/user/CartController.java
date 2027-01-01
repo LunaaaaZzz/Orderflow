@@ -19,41 +19,41 @@ import java.util.List;
 @Slf4j
 @Validated
 @RequestMapping("/user/shoppingCart")
-@Api(tags = "购物车相关接口")
+@Api(tags = "Shopping cart APIs")
 public class CartController {
 
     @Autowired
     private ShoppingCartService shoppingCartService;
 
     @PostMapping("/add")
-    @ApiOperation("添加购物车")
+    @ApiOperation("Add to cart")
     public Result<?> add(@RequestBody @Valid ShoppingCartDTO shoppingCartDTO) {
-        log.info("添加购物车，商品信息为：{}", shoppingCartDTO);
+        log.info("Add to cart, item: {}", shoppingCartDTO);
         boolean result = shoppingCartService.addShoppingCart(shoppingCartDTO);
-        return result ? Result.success() : Result.error("添加失败");
+        return result ? Result.success() : Result.error("Add failed");
     }
 
     @GetMapping("/list")
-    @ApiOperation("获取购物车列表")
+    @ApiOperation("Get cart items")
     public Result<List<ShoppingCart>> listShoppingCart() {
-        log.info("获取购物车列表, 用户ID：{}", BaseContext.getCurrentId());
+        log.info("Get cart items, User ID: {}", BaseContext.getCurrentId());
         List<ShoppingCart> shoppingCartList = shoppingCartService.listShoppingCart();
         return Result.success(shoppingCartList);
     }
 
     @DeleteMapping("/clean")
-    @ApiOperation("清空购物车")
+    @ApiOperation("Clear cart")
     public Result<?> clearShoppingCart() {
-        log.info("清空购物车列表，用户ID：{}", BaseContext.getCurrentId());
+        log.info("Clear cart, user ID: {}", BaseContext.getCurrentId());
         boolean result = shoppingCartService.clearShoppingCart();
-        return result ? Result.success() : Result.error("清空失败");
+        return result ? Result.success() : Result.error("Clear failed");
     }
 
     @PostMapping("/sub")
-    @ApiOperation("删除购物车")
+    @ApiOperation("Remove from cart")
     public Result<?> sub(@RequestBody @Valid ShoppingCartDTO shoppingCartDTO) {
-        log.info("删除购物车，商品信息为：{}", shoppingCartDTO);
+        log.info("Remove from cart, item: {}", shoppingCartDTO);
         boolean result = shoppingCartService.subShoppingCart(shoppingCartDTO);
-        return result ? Result.success() : Result.error("删除失败");
+        return result ? Result.success() : Result.error("Delete failed");
     }
 }

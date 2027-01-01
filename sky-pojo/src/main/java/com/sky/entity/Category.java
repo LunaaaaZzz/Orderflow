@@ -18,29 +18,29 @@ public class Category implements Serializable {
 
     private Long id;
 
-    //类型: 1菜品分类 2套餐分类
+    //Type: 1 dish category, 2 set meal category
     private Integer type;
 
-    //分类名称
+    //Category name
     private String name;
 
-    //顺序
+    //Sort order
     private Integer sort;
 
-    //分类状态 0标识禁用 1表示启用
+    //Category status: 0 disabled, 1 enabled
     private Integer status;
 
-    //创建时间
+    //Create time
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 
-    //更新时间
+    //Update time
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 
-    //创建人
+    //Created by
     private Long createUser;
 
-    //修改人
+    //Updated by
     private Long updateUser;
 }

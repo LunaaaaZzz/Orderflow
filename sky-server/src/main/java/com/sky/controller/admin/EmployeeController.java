@@ -27,12 +27,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 员工管理
+ * Employee management
  */
 @RestController
 @RequestMapping("/admin/employee")
 @Slf4j
-@Api(tags = "员工相关接口")
+@Api(tags = "Employee APIs")
 @Validated
 public class EmployeeController {
 
@@ -42,19 +42,19 @@ public class EmployeeController {
     private JwtProperties jwtProperties;
 
     /**
-     * 登录
+     * Login
      *
      * @param employeeLoginDTO
      * @return
      */
     @PostMapping("/login")
-    @ApiOperation("员工登录")
+    @ApiOperation("Employee login")
     public Result<EmployeeLoginVO> login(@RequestBody @Valid EmployeeLoginDTO employeeLoginDTO) {
-        log.info("员工登录：{}", employeeLoginDTO);
+        log.info("Employee login: {}", employeeLoginDTO);
 
         Employee employee = employeeService.login(employeeLoginDTO);
 
-        //登录成功后，生成jwt令牌
+        //After successful login, generate the JWT
         Map<String, Object> claims = new HashMap<>();
         claims.put(JwtClaimsConstant.EMP_ID, employee.getId());
         String token = JwtUtil.createJWT(
@@ -73,67 +73,67 @@ public class EmployeeController {
     }
 
     /**
-     * 退出
+     * Logout
      *
      * @return
      */
     @PostMapping("/logout")
-    @ApiOperation("退出登录")
+    @ApiOperation("Log out")
     public Result<String> logout() {
         return Result.success();
     }
 
     @PostMapping
-    @ApiOperation("新增员工")
+    @ApiOperation("Add employee")
     public Result<?> save(@RequestBody @Valid EmployeeDTO employeeDTO) {
-        log.info("新增员工：{}", employeeDTO);
-        return employeeService.save(employeeDTO) ? Result.success(null) : Result.error("添加失败");
+        log.info("Add employee: {}", employeeDTO);
+        return employeeService.save(employeeDTO) ? Result.success(null) : Result.error("Add failed");
     }
 
     @GetMapping("/page")
-    @ApiOperation("获取员工列表")
+    @ApiOperation("Get employee list")
     public Result<PageResult<Employee>> listEmployee(EmployeePageQueryDTO employeePageQueryDTO) {
-        log.info("员工分页查询，参数为：{}", employeePageQueryDTO);
+        log.info("Employee page query, params: {}", employeePageQueryDTO);
         PageResult<Employee> employeePageResult = employeeService.listEmployee(employeePageQueryDTO);
         return Result.success(employeePageResult);
     }
 
     @PostMapping("/status/{status}")
-    @ApiOperation("修改员工状态")
+    @ApiOperation("Update employee status")
     public Result<?> changeEmployeeStatus(
-            @ApiParam(value = "员工状态", required = true)
+            @ApiParam(value = "Employee status", required = true)
             @PathVariable
-            @Range(max = 1L, message = "status不合法")
-            @NotNull(message = "status不能为空")
+            @Range(max = 1L, message = "status is invalid")
+            @NotNull(message = "status is required")
             Integer status,
 
             @RequestParam
-            @NotNull(message = "员工ID不能为空")
-            @ApiParam(value = "员工ID", required = true)
+            @NotNull(message = "Employee ID is required")
+            @ApiParam(value = "Employee ID", required = true)
             Long id
     ) {
-        log.info("员工修改状态，id：{}，状态值：{}", id, status);
+        log.info("Update employee status, id: {}, status: {}", id, status);
         employeeService.changeEmployeeStatus(status, id);
         return Result.success();
     }
 
     @GetMapping("/{id}")
-    @ApiOperation("根据ID查询员工信息")
+    @ApiOperation("Get employee by ID")
     public Result<Employee> getEmployeeById(
             @PathVariable
-            @ApiParam(value = "员工ID", required = true)
-            @NotNull(message = "员工ID不能为空")
+            @ApiParam(value = "Employee ID", required = true)
+            @NotNull(message = "Employee ID is required")
             Long id
     ) {
-        log.info("获取员工信息，id: {}", id);
+        log.info("Get employee info, id: {}", id);
         Employee employee = employeeService.getEmployeeById(id);
         return Result.success(employee);
     }
 
     @PutMapping
-    @ApiOperation("更新员工信息")
+    @ApiOperation("Update employee info")
     public Result<?> updateEmployee(@RequestBody @Validated(Update.class) EmployeeDTO employeeDTO) {
-        log.info("编辑员工信息：{}", employeeDTO);
+        log.info("Edit employee info: {}", employeeDTO);
         employeeService.updateEmployee(employeeDTO);
         return Result.success();
     }

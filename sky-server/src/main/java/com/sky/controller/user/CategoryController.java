@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController("userCategoryController")
 @RequestMapping("/user/category")
-@Api(tags = "分类相关接口")
+@Api(tags = "Category APIs")
 @Slf4j
 @Validated
 public class CategoryController {
@@ -24,10 +24,10 @@ public class CategoryController {
     private CategoryService categoryService;
 
     @GetMapping("/list")
-    @ApiOperation("用户端查询分类")
+    @ApiOperation("Customer gets categories")
     public Result<List<Category>> list(
     ) {
-        log.info("用户端查询所有分类");
+        log.info("Customer gets all categories");
         List<Category> categories = categoryService.listAllCategory();
         return Result.success(categories);
     }

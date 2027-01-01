@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController("adminShopController")
 @Slf4j
-@Api(tags = "店铺操作接口")
+@Api(tags = "Shop APIs")
 @RequestMapping("/admin/shop")
 @Validated
 public class ShopController {
@@ -21,17 +21,17 @@ public class ShopController {
     private ShopService shopService;
 
     @GetMapping("/status")
-    @ApiOperation("后台获取营业状态")
+    @ApiOperation("Admin gets shop status")
     public Result<Integer> getShopStatus() {
         Integer shopStatus = shopService.getShopStatus();
-        log.info("后台获取店铺营业状态: {}", shopStatus == 1 ? "营业中" : "打烊中");
+        log.info("Admin gets shop status: {}", shopStatus == 1 ? "Open" : "Closed");
         return Result.success(shopStatus);
     }
 
     @PutMapping("/{status}")
-    @ApiOperation("设置营业状态")
-    public Result<?> setShopStatus(@PathVariable @Range(max = 1L, message = "status不合法") Integer status) {
-        log.info("后台设置店铺营业状态：{}", status == 1 ? "营业中" : "打烊中");
+    @ApiOperation("Set shop status")
+    public Result<?> setShopStatus(@PathVariable @Range(max = 1L, message = "status is invalid") Integer status) {
+        log.info("Admin sets shop status: {}", status == 1 ? "Open" : "Closed");
         shopService.setShopStatus(status);
         return Result.success();
     }

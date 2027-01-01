@@ -83,62 +83,62 @@ public class OrderServiceImpl implements OrderService {
     public OrderSubmitVO submit(OrdersSubmitDTO ordersSubmitDTO) {
 
         Long userId = BaseContext.getCurrentId();
-        // 根据下单的地址id获取收货地址
+        // Get the delivery address by the address id of the order
         AddressBook address = addressMapper.getAddressById(userId, ordersSubmitDTO.getAddressBookId());
         if (address == null) {
-            throw new BusinessException("地址不存在");
+            throw new BusinessException("Address does not exist");
         }
 
-        // 判断用户的购物车数据是否为空
+        // Check whether the shopping cart is empty
         List<ShoppingCart> shoppingCartList = shoppingCartMapper.listShoppingCart(userId);
         if (CollectionUtils.isEmpty(shoppingCartList)) {
-            throw new BusinessException("购物车为空，无法下单");
+            throw new BusinessException("Shopping cart is empty, cannot place order");
         }
 
-        // 判断地址是否超出5公里
+        // Check whether the address is within the delivery range
         Double distance = distanceUtil.getDistance(address.detailedAddress());
         if (distance > limitDistance) {
-            throw new OrderBusinessException("下单失败，超出配送范围");
+            throw new OrderBusinessException("Order failed, out of delivery range");
         }
 
         Integer shopStatus = (Integer) redisTemplate.opsForValue().get(RedisConstant.SHOP_STATUS_KEY);
         if (shopStatus != null && shopStatus == 0){
-            throw new OrderBusinessException("下单失败，店铺不在营业中");
+            throw new OrderBusinessException("Order failed, the shop is closed");
         }
 
-        // 创建订单对象
+        // Create the order object
         Orders orders = new Orders();
         BeanUtils.copyProperties(ordersSubmitDTO, orders);
-        // 设置收货人姓名
+        // Set consignee name
         orders.setConsignee(address.getConsignee());
-        // 设置收货人号码
+        // Set consignee phone
         orders.setPhone(address.getPhone());
-        // 设置收货人地址
+        // Set consignee address
         orders.setAddress(address.getProvinceName() + address.getCityName() + address.getDistrictName() + address.getDetail());
-        // 设置用户ID
+        // Set user ID
         orders.setUserId(userId);
-        // 设置订单号
+        // Set order number
         String orderNumber = createOrderNumber(userId);
         orders.setNumber(orderNumber);
-        // 设置下单时间
+        // Set order time
         LocalDateTime orderTime = LocalDateTime.now();
         orders.setOrderTime(orderTime);
-        // 设置订单总金额
+        // Set order total amount
         BigDecimal orderAmount = countAmount(shoppingCartList)
                 .add(BigDecimal.valueOf(ordersSubmitDTO.getPackAmount()))
                 .add(BigDecimal.valueOf(6));
         orders.setAmount(orderAmount);
 
-        // 插入订单表中
+        // Insert into the orders table
         orderMapper.insert(orders);
 
-        // 将购物车数据插入到订单明细表中
+        // Insert the cart items into the order detail table
         insertOrderDetail(shoppingCartList, orders.getId());
 
-        // 清空购物车
+        // Clear cart
         shoppingCartMapper.clearShoppingCart(userId);
 
-        // 组装OrderSubmitVO返回
+        // Build and return the OrderSubmitVO
         return OrderSubmitVO.builder()
                 .id(orders.getId())
                 .orderAmount(orderAmount)
@@ -160,51 +160,50 @@ public class OrderServiceImpl implements OrderService {
     private String createOrderNumber(Long userId) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMddHHmmssSSS");
         String timestamp = sdf.format(new Date());
-        int randomNum = new Random().nextInt(900) + 100; // 100-999三位随机数
+        int randomNum = new Random().nextInt(900) + 100; // 100-999 three-digit random number
         return timestamp + userId.toString() + randomNum;
     }
 
     private BigDecimal countAmount(List<ShoppingCart> shoppingCartList) {
         return shoppingCartList.stream()
-                .reduce(new BigDecimal("0"),  // 初始值
-                        (subtotal, cart) -> subtotal.add(cart.getAmount().multiply(BigDecimal.valueOf(cart.getNumber()))), // 累加函数
-                        BigDecimal::add);  // combiner，串行流时不重要
+                .reduce(new BigDecimal("0"),  // identity
+                        (subtotal, cart) -> subtotal.add(cart.getAmount().multiply(BigDecimal.valueOf(cart.getNumber()))), // accumulator
+                        BigDecimal::add);  // combiner, not important for sequential streams
     }
 
     /**
-     * 订单支付
+     * Order payment
      *
      * @param ordersPaymentDTO
      * @return
      */
     public void payment(OrdersPaymentDTO ordersPaymentDTO) {
-        // 当前登录用户id
+        // Current logged-in user id
         Long userId = BaseContext.getCurrentId();
         Orders order = orderMapper.getOrderByOrderNumber(userId, ordersPaymentDTO.getOrderNumber());
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
 
-        // 查到订单需要判断当前的订单状态是否是待支付订单, 通过状态机进行判断
-        // 获取状态机
+        // After finding the order, check that its status is pending payment, via the state machine
+        // Get the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
 
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.pay();
+        orderStateContext.pay(order, stateMachine);
 
-        // 由于没有商户资质，以下方法全部舍弃，直接调用支付成功的方法
+        // No merchant account, so the code below is disabled and the payment-success method is called directly
 //        User user = userMapper.getById(userId);
 //
-//        //调用微信支付接口，生成预支付交易单
+//        //Call the WeChat Pay API to create a prepay transaction
 //        JSONObject jsonObject = weChatPayUtil.pay(
-//                ordersPaymentDTO.getOrderNumber(), //商户订单号
-//                new BigDecimal(0.01), //支付金额，单位 元
-//                "苍穹外卖订单", //商品描述
-//                user.getOpenid() //微信用户的openid
+//                ordersPaymentDTO.getOrderNumber(), //Merchant order number
+//                new BigDecimal(0.01), //Payment amount, in yuan
+//                "Sky Takeout order", //Product description
+//                user.getOpenid() //WeChat user openid
 //        );
 //
 //        if (jsonObject.getString("code") != null && jsonObject.getString("code").equals("ORDERPAID")) {
-//            throw new OrderBusinessException("该订单已支付");
+//            throw new OrderBusinessException("This order has already been paid");
 //        }
 //
 //        OrderPaymentVO vo = jsonObject.toJavaObject(OrderPaymentVO.class);
@@ -213,9 +212,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public PageResult<OrderVO> getHistoryOrders(OrdersPageQueryDTO ordersPageQueryDTO) {
+        // Customers can only query their own orders: ignore the userId sent by the client to prevent viewing other users orders
+        ordersPageQueryDTO.setUserId(BaseContext.getCurrentId());
         Page<OrderVO> orderVOPage = PageHelper.startPage(ordersPageQueryDTO.getPage(), ordersPageQueryDTO.getPageSize())
                 .doSelectPage(() -> orderMapper.getHistoryOrders(ordersPageQueryDTO));
-        return new PageResult<>(orderVOPage.getTotal(), orderVOPage.getResult(), ordersPageQueryDTO.getPage(), orderVOPage.getPageNum());
+        return new PageResult<>(orderVOPage.getTotal(), orderVOPage.getResult(), orderVOPage.getPageSize(), orderVOPage.getPageNum());
     }
 
     @Override
@@ -223,7 +224,7 @@ public class OrderServiceImpl implements OrderService {
         Long userId = BaseContext.getCurrentId();
         Orders order = orderMapper.getOrderByOrderIdAndUserId(userId, id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
         List<OrderDetail> orderDetailList = orderDetailMapper.getOrderDetailByOrderId(id);
         OrderVO orderVO = new OrderVO();
@@ -234,33 +235,39 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void repeatOrder(Long id) {
+        // Can only reorder your own orders
+        Orders order = orderMapper.getOrderByOrderIdAndUserId(BaseContext.getCurrentId(), id);
+        if (order == null) {
+            throw new OrderBusinessException("Order does not exist");
+        }
         List<OrderDetail> orderDetailList = orderDetailMapper.getOrderDetailByOrderId(id);
         if (CollectionUtils.isEmpty(orderDetailList)) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
 
-        // 如果存在则重新加入购物车，同时需要判断加入购物车的菜品或者套餐是否存在或者已经停售
-        List<Long> dishIdList = new ArrayList<>();
-        List<Long> setmealIdList = new ArrayList<>();
+        // If it exists, add the items back to the cart, checking whether each dish or set meal still exists and is on sale
+        // The same dish can appear several times with different flavors, so deduplicate with a Set before comparing with the on-sale list
+        Set<Long> dishIdSet = new HashSet<>();
+        Set<Long> setmealIdSet = new HashSet<>();
         for (OrderDetail orderDetail : orderDetailList) {
             Long dishId = orderDetail.getDishId();
             if (dishId != null) {
-                dishIdList.add(dishId);
+                dishIdSet.add(dishId);
             } else {
-                setmealIdList.add(orderDetail.getSetmealId());
+                setmealIdSet.add(orderDetail.getSetmealId());
             }
         }
         List<Long> sellingDishIds = new ArrayList<>();
         List<Long> sellingSetMealIds = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(dishIdList)) {  // 如果菜品数量本来就是0，就没必要去查数据库了
-            sellingDishIds = dishMapper.getSellingDishListByIds(dishIdList);
+        if (!CollectionUtils.isEmpty(dishIdSet)) {  // No dishes, no need to query the database
+            sellingDishIds = dishMapper.getSellingDishListByIds(new ArrayList<>(dishIdSet));
         }
-        if (!CollectionUtils.isEmpty(setmealIdList)) {  // 如果套餐数量本来就是0，就没必要去查数据库了
-            sellingSetMealIds = setMealMapper.getSellingSetMealByIds(setmealIdList);
+        if (!CollectionUtils.isEmpty(setmealIdSet)) {  // No set meals, no need to query the database
+            sellingSetMealIds = setMealMapper.getSellingSetMealByIds(new ArrayList<>(setmealIdSet));
         }
 
-        if (sellingDishIds.size() != dishIdList.size() || setmealIdList.size() != sellingSetMealIds.size()) {
-            throw new OrderBusinessException("存在菜品或套餐下架，无法重新创建购物车");
+        if (sellingDishIds.size() != dishIdSet.size() || sellingSetMealIds.size() != setmealIdSet.size()) {
+            throw new OrderBusinessException("Some dishes or set meals are no longer on sale, cannot recreate the cart");
         }
 
         List<ShoppingCart> shoppingCartList = new ArrayList<>();
@@ -277,11 +284,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void userCancelOrder(Long id) {
-        // 涉及到状态流转，所以需要使用状态机
+        // Involves a status transition, so use the state machine
         Long userId = BaseContext.getCurrentId();
         Orders order = orderMapper.getOrderByOrderIdAndUserId(userId, id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
 
 //        Integer orderStatus = order.getStatus();
@@ -290,12 +297,11 @@ public class OrderServiceImpl implements OrderService {
 //                && !Objects.equals(orderStatus, Orders.TO_BE_CONFIRMED)
 //                && !Objects.equals(orderStatus, Orders.CANCELLED)
 //        ) {
-//            throw new OrderBusinessException("当前订单状态不支持用户取消");
+//            throw new OrderBusinessException("The current order status does not allow customer cancellation");
 //        }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.userCancel();  // 区分是后台取消还是用户取消，就不需要判断状态了
+        orderStateContext.userCancel(order, stateMachine);  // admin and customer cancellation are separate methods, so no status check is needed here
     }
 
     @Override
@@ -303,7 +309,7 @@ public class OrderServiceImpl implements OrderService {
         Page<OrderVO> orderVOPage = PageHelper.startPage(ordersPageQueryDTO.getPage(), ordersPageQueryDTO.getPageSize())
                 .doSelectPage(() -> orderMapper.getHistoryOrders(ordersPageQueryDTO));
 
-        // 需要添加菜品信息
+        // Dish info must be added
         List<OrderVO> voList = orderVOPage.getResult();
         voList.forEach(orderVO -> {
             List<OrderDetail> orderDetailList = orderVO.getOrderDetailList();
@@ -324,7 +330,7 @@ public class OrderServiceImpl implements OrderService {
     public OrderVO getOrderDetail(Long id) {
         Orders order = orderMapper.getOrderByOrderId(id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
         List<OrderDetail> orderDetailList = orderDetailMapper.getOrderDetailByOrderId(id);
         OrderVO orderVO = new OrderVO();
@@ -337,12 +343,11 @@ public class OrderServiceImpl implements OrderService {
     public void confirmOrder(Long id) {
         Orders order = orderMapper.getOrderByOrderId(id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.confirmOrder();
+        orderStateContext.confirmOrder(order, stateMachine);
     }
 
     @Override
@@ -354,74 +359,71 @@ public class OrderServiceImpl implements OrderService {
     public void rejectOrder(OrdersRejectionDTO ordersRejectionDTO) {
         Orders order = orderMapper.getOrderByOrderId(ordersRejectionDTO.getId());
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.adminCancel(ordersRejectionDTO.getRejectionReason());
+        orderStateContext.adminCancel(order, stateMachine, ordersRejectionDTO.getRejectionReason());
     }
 
     @Override
     public void adminCancelOrder(OrdersCancelDTO ordersCancelDTO) {
         Orders order = orderMapper.getOrderByOrderId(ordersCancelDTO.getId());
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.adminCancel(ordersCancelDTO.getCancelReason());
+        orderStateContext.adminCancel(order, stateMachine, ordersCancelDTO.getCancelReason());
     }
 
     @Override
     public void deliveryOrder(Long id) {
         Orders order = orderMapper.getOrderByOrderId(id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.delivery();
+        orderStateContext.delivery(order, stateMachine);
     }
 
     @Override
     public void completeOrder(Long id) {
         Orders order = orderMapper.getOrderByOrderId(id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
-        // 创建状态机对象
+        // Create the state machine
         StateMachine<OrderStatus, OrderEvent> stateMachine = buildOrderStateMachine(order);
-        orderStateContext.init(order, stateMachine);
-        orderStateContext.complete();
+        orderStateContext.complete(order, stateMachine);
     }
 
     @Override
     public void remindOrder(Long id) {
-        Orders order = orderMapper.getOrderByOrderId(id);
+        // Can only remind about your own orders
+        Orders order = orderMapper.getOrderByOrderIdAndUserId(BaseContext.getCurrentId(), id);
         if (order == null) {
-            throw new OrderBusinessException("订单不存在");
+            throw new OrderBusinessException("Order does not exist");
         }
 
         if (!Objects.equals(order.getStatus(), Orders.TO_BE_CONFIRMED)) {
-            throw new OrderBusinessException("当前订单状态不支持催单");
+            throw new OrderBusinessException("The current order status does not allow reminders");
         }
 
-        // 发送WebSocket通知
+        // Send a WebSocket notification
         Map<String, Object> message = new HashMap<>();
         message.put("type", 2);
         message.put("orderId", order.getId());
-        message.put("content", "订单号: " + order.getNumber());
+        message.put("content", "Order number: " + order.getNumber());
 
         webSocketServer.sendToAllClient(JSON.toJSONString(message));
     }
 
     private StateMachine<OrderStatus, OrderEvent> buildOrderStateMachine(Orders order) {
-        // 获取新的状态机实例
+        // Get a new state machine instance
         StateMachine<OrderStatus, OrderEvent> stateMachine = stateMachineFactory.getStateMachine(order.getNumber());
-        // 先停止，重置状态为订单当前状态
+        // Stop it first, then reset its state to the current order status
         stateMachine.stopReactively().block();
         stateMachine.getStateMachineAccessor()
                 .doWithAllRegions(access -> access.resetStateMachineReactively(

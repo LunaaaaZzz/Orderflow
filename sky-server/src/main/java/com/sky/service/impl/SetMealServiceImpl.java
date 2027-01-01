@@ -4,13 +4,16 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import com.sky.constant.MessageConstant;
 import com.sky.constant.RedisConstant;
+import com.sky.constant.StatusConstant;
 import com.sky.dto.SetmealDTO;
 import com.sky.dto.SetmealPageQueryDTO;
 import com.sky.entity.Category;
 import com.sky.entity.Setmeal;
 import com.sky.entity.SetmealDish;
 import com.sky.exception.BusinessException;
+import com.sky.exception.SetmealEnableFailedException;
 import com.sky.mapper.CategoryMapper;
 import com.sky.mapper.DishMapper;
 import com.sky.mapper.SetMealDishMapper;
@@ -56,19 +59,19 @@ public class SetMealServiceImpl implements SetMealService {
     @Override
     @Transactional
     public boolean saveSetMeal(SetmealDTO setmealDTO) {
-        // 先查找分类ID是否存在
+        // First check whether the category ID exists
         Category category = categoryMapper.getCategoryById(setmealDTO.getCategoryId());
         if (category == null) {
-            throw new BusinessException("分类ID不存在");
+            throw new BusinessException("Category ID does not exist");
         }
 
-        // 套餐名称是否重复
+        // Check whether the set meal name is a duplicate
         int count = setMealMapper.getByMealName(setmealDTO.getName());
         if (count != 0) {
-            throw new BusinessException("套餐名称重复");
+            throw new BusinessException("Duplicate set meal name");
         }
 
-        // 查找套餐下的菜品ID是否存在，并且要求是起售中
+        // Check that the dish IDs in the set meal exist and are on sale
         List<SetmealDish> setmealDishes = setmealDTO.getSetmealDishes();
         checkDishExistAndSelling(setmealDishes);
 
@@ -78,7 +81,7 @@ public class SetMealServiceImpl implements SetMealService {
         int affectRow = setMealMapper.saveSetMeal(setmeal);
         setmealDishes.forEach(setmealDish -> setmealDish.setSetmealId(setmeal.getId()));
 
-        //保存关联菜品数据
+        //Save the linked dishes
         setMealDishMapper.saveSetmealDishBatch(setmealDishes);
         deleteAllSetMealCache();
 
@@ -96,7 +99,7 @@ public class SetMealServiceImpl implements SetMealService {
     public SetmealVO getSetMealById(Long id) {
         SetmealVO setmealVO = setMealMapper.getSetMealById(id);
         if (setmealVO == null) {
-            throw new BusinessException("套餐ID不存在");
+            throw new BusinessException("Set meal ID does not exist");
         }
         return setmealVO;
     }
@@ -106,12 +109,12 @@ public class SetMealServiceImpl implements SetMealService {
     public boolean updateSetMeal(SetmealDTO setmealDTO) {
         SetmealVO setmealVO = setMealMapper.getSetMealById(setmealDTO.getId());
         if (setmealVO == null) {
-            throw new BusinessException("套餐ID不存在");
+            throw new BusinessException("Set meal ID does not exist");
         }
         if (!setmealDTO.getName().equals(setmealVO.getName())) {
             int count = setMealMapper.getByMealName(setmealDTO.getName());
             if (count != 0) {
-                throw new BusinessException("套餐名称重复");
+                throw new BusinessException("Duplicate set meal name");
             }
         }
 
@@ -119,17 +122,17 @@ public class SetMealServiceImpl implements SetMealService {
         BeanUtils.copyProperties(setmealDTO, setmeal);
 
         if (!setmealDTO.getImage().equals(setmealVO.getImage())) {
-            // 如果上传的图片路径不同，需要删除原来的oss图片
+            // If the image path changed, delete the old OSS image
             aliOssUtil.deleteFile(setmealVO.getImage());
         }
 
         int affectRow = setMealMapper.updateSetMeal(setmeal);
 
-        // 更新套餐菜品关系
-        // 删除原来的套餐菜品
+        // Update the set meal dishes
+        // Delete the old set meal dishes
         setMealDishMapper.delSetMealDishById(setmealDTO.getId());
-        // 新增套餐菜品, 菜品列表不可能为空
-        // 查找套餐下的菜品ID是否存在，并且要求是起售中
+        // Add the new set meal dishes, the dish list cannot be empty
+        // Check that the dish IDs in the set meal exist and are on sale
         List<SetmealDish> setmealDishes = setmealDTO.getSetmealDishes();
         checkDishExistAndSelling(setmealDishes);
         setmealDishes.forEach(setmealDish -> setmealDish.setSetmealId(setmeal.getId()));
@@ -142,7 +145,19 @@ public class SetMealServiceImpl implements SetMealService {
     public boolean updateSetMealStatus(Long id, Integer status) {
         SetmealVO setmealVO = setMealMapper.getSetMealById(id);
         if (setmealVO == null) {
-            throw new BusinessException("套餐ID不存在");
+            throw new BusinessException("Set meal ID does not exist");
+        }
+        if (StatusConstant.ENABLE.equals(status)) {
+            // When a set meal goes on sale, all its dishes must be on sale
+            List<SetmealDish> setmealDishes = setmealVO.getSetmealDishes();
+            if (CollectionUtils.isEmpty(setmealDishes)) {
+                throw new SetmealEnableFailedException(MessageConstant.SETMEAL_ENABLE_FAILED);
+            }
+            Set<Long> dishIds = setmealDishes.stream().map(SetmealDish::getDishId).collect(Collectors.toSet());
+            List<Long> sellingDishIds = dishMapper.getSellingDishListByIds(new ArrayList<>(dishIds));
+            if (sellingDishIds.size() != dishIds.size()) {
+                throw new SetmealEnableFailedException(MessageConstant.SETMEAL_ENABLE_FAILED);
+            }
         }
         Setmeal setmeal = new Setmeal();
         BeanUtils.copyProperties(setmealVO, setmeal);
@@ -154,7 +169,7 @@ public class SetMealServiceImpl implements SetMealService {
 
     @Override
     public boolean deleteSetMealByIds(List<Long> ids) {
-        // 查找处于非起售状态的套餐
+        // Find set meals that are not on sale
         List<Long> sellingSetMealIds = setMealMapper.getSellingSetMealByIds(ids);
         List<Long> notSellingSetMealIds = ids.stream().filter(aLong -> !sellingSetMealIds.contains(aLong)).collect(Collectors.toList());
 
@@ -163,9 +178,9 @@ public class SetMealServiceImpl implements SetMealService {
 
             List<String> images = setMealMapper.getSetMealImagesByIds(notSellingSetMealIds);
             aliOssUtil.deleteFileBatch(images);
-            // 删除套餐
+            // Delete set meals
             affectRows += setMealMapper.deleteSetMealByIds(notSellingSetMealIds);
-            // 删除套餐关联菜品
+            // Delete the dishes linked to the set meals
             setMealDishMapper.delSetMealDishByIds(notSellingSetMealIds);
         }
         deleteAllSetMealCache();
@@ -181,7 +196,7 @@ public class SetMealServiceImpl implements SetMealService {
             redisTemplate.opsForHash().put(RedisConstant.SHOP_CATEGORY_SETMEALS, categoryId.toString(), json);
             return setmealList;
         }
-        // jsonStr不为空，直接转List<Setmeal>
+        // jsonStr is not empty, convert directly to List<Setmeal>
         return JSON.parseArray(jsonStr, Setmeal.class);
     }
 
@@ -189,7 +204,7 @@ public class SetMealServiceImpl implements SetMealService {
     public List<DishItemVO> getDishListBySetMealId(Long id) {
         List<DishItemVO> dishItemVOList = setMealDishMapper.getDishListBySetMealId(id);
         if (CollectionUtils.isEmpty(dishItemVOList)) {
-            throw new BusinessException("当前套餐异常，菜品为空...");
+            throw new BusinessException("This set meal is invalid, it has no dishes......");
         }
         return dishItemVOList;
     }
@@ -204,7 +219,7 @@ public class SetMealServiceImpl implements SetMealService {
                     missingDishIds.add(dishId);
                 }
             }
-            throw new BusinessException("菜品ID: " + missingDishIds + " 已停售或者不存在");
+            throw new BusinessException("Dish ID: " + missingDishIds + " is discontinued or does not exist");
         }
     }
 

@@ -28,11 +28,11 @@ public class AliOssConfig {
                 .credentialsProvider(credentialProvider)
                 .build();
 
-        // 判断存储空间是否存在
+        // Check whether the bucket exists
         String bucketName = aliOssProperties.getBucketName();
         boolean exist = ossClient.doesBucketExist(bucketName);
         if (!exist) {
-            // 如果不存在则创建存储空间
+            // Create the bucket if it does not exist
             CreateBucketRequest createBucketRequest = new CreateBucketRequest(bucketName);
             ossClient.createBucket(createBucketRequest);
         }

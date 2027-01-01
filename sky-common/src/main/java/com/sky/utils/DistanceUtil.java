@@ -1,7 +1,9 @@
 package com.sky.utils;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.sky.exception.OrderBusinessException;
 import com.sky.properties.BaiduProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,13 +36,14 @@ public class DistanceUtil {
         queryParams.put("output", "json");
         String res = HttpClientUtil.doGet(locationUrl, queryParams);
         JSONObject jsonObject = JSON.parseObject(res);
-        String lat = jsonObject.getJSONObject("result")
-                .getJSONObject("location")
-                .getString("lat");
-        String lng = jsonObject.getJSONObject("result")
-                .getJSONObject("location")
-                .getString("lng");
-        return lat + "," + lng;
+        JSONObject location = jsonObject == null || jsonObject.getJSONObject("result") == null
+                ? null
+                : jsonObject.getJSONObject("result").getJSONObject("location");
+        if (location == null) {
+            log.error("Failed to geocode address, address: {}, response: {}", address, res);
+            throw new OrderBusinessException("Failed to resolve the delivery address, please check that it is correct");
+        }
+        return location.getString("lat") + "," + location.getString("lng");
     }
 
     public Double getDistance(String destination) {
@@ -53,18 +56,23 @@ public class DistanceUtil {
         queryParams.put("riding_type", "1");
         String res = HttpClientUtil.doGet(distanceUrl, queryParams);
         JSONObject jsonObject = JSON.parseObject(res);
-        log.info("距离信息：{}", jsonObject);
+        log.info("Distance info: {}", jsonObject);
+        if (jsonObject == null) {
+            throw new OrderBusinessException("Failed to calculate delivery distance, please try again later");
+        }
         int status = jsonObject.getIntValue("status");
-        if ( status == 2002) {
-            throw new RuntimeException("距离超出范围");
+        if (status == 2002) {
+            throw new OrderBusinessException("Out of delivery range");
         }
         if (status == 1000) {
-            // 就是原地
+            // means same location
             return 0d;
         }
-        return jsonObject.getJSONObject("result")
-                .getJSONArray("routes")
-                .getJSONObject(0)
-                .getDouble("distance");
+        JSONObject result = jsonObject.getJSONObject("result");
+        JSONArray routes = result == null ? null : result.getJSONArray("routes");
+        if (routes == null || routes.isEmpty()) {
+            throw new OrderBusinessException("Failed to calculate delivery distance, please try again later");
+        }
+        return routes.getJSONObject(0).getDouble("distance");
     }
 }

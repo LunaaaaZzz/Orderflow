@@ -8,25 +8,25 @@ import org.hibernate.validator.constraints.Range;
 import java.io.Serializable;
 
 @Data
-@ApiModel("套餐分页查询模版")
+@ApiModel("Set meal page query model")
 public class SetmealPageQueryDTO implements Serializable {
 
-    @ApiModelProperty(value = "页码", required = true)
+    @ApiModelProperty(value = "Page number", required = true)
     private int page = 1;
 
-    @ApiModelProperty(value = "每页记录数", required = true)
+    @ApiModelProperty(value = "Records per page", required = true)
     private int pageSize = 10;
 
-    @ApiModelProperty("套餐名称")
+    @ApiModelProperty("Set meal name")
     private String name;
 
-    //分类id
-    @ApiModelProperty("分类ID")
+    //Category id
+    @ApiModelProperty("Category ID")
     private Integer categoryId;
 
-    //状态 0表示禁用 1表示启用
-    @ApiModelProperty(value = "套餐起售状态", allowableValues = "0, 1")
-    @Range(max = 1L, message = "套餐起售状态错误")
+    //Status: 0 disabled, 1 enabled
+    @ApiModelProperty(value = "Set meal sale status", allowableValues = "0, 1")
+    @Range(max = 1L, message = "Invalid set meal sale status")
     private Integer status;
 
 }

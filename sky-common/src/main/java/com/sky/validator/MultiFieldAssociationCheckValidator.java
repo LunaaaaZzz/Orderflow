@@ -27,25 +27,30 @@ public class MultiFieldAssociationCheckValidator implements ConstraintValidator<
     public boolean isValid(Object value, ConstraintValidatorContext context) {
 
         if (!StringUtils.hasText(when) || !StringUtils.hasText(must)) {
-            // spel表达式为空串时直接不校验
+            // spel Skip validation when the expression is an empty string
             return true;
         }
 
-        ExpressionParser parser = new SpelExpressionParser(); //  创建spel表达式解析器
-        StandardEvaluationContext ctx = new StandardEvaluationContext(value);  // 创建对象上下文
+        ExpressionParser parser = new SpelExpressionParser(); //  Create the SpEL expression parser
+        StandardEvaluationContext ctx = new StandardEvaluationContext(value);  // Create the evaluation context
 
-        // SpelEvaluationException 出现这个异常代表传入的spel表达式错误
+        // SpelEvaluationException This exception means the SpEL expression is invalid
         Expression expressionWhen = parser.parseExpression(when);
         Boolean result = expressionWhen.getValue(ctx, Boolean.class);
         if (Boolean.TRUE.equals(result)) {
-            // result为true说明满足了when的条件
-            // 接下来继续判断，必须满足must条件才符合
+            // result true means the when condition is met
+            // then the must condition has to be satisfied too
             Expression expressionMust = parser.parseExpression(must);
             result = expressionMust.getValue(ctx, Boolean.class);
+            if (Boolean.TRUE.equals(result)) {
+                return true;
+            }
+            // Replace the default class-level error with one on the specific field, to avoid duplicate errors
+            context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
                     .addPropertyNode(errorField)
                     .addConstraintViolation();
-            return Boolean.TRUE.equals(result);
+            return false;
         }
         return true;
     }

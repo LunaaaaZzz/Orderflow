@@ -8,8 +8,8 @@ import java.lang.annotation.*;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Constraint(validatedBy = MultiFieldAssociationCheckValidator.class) // 需要指定校验器对象
-@Repeatable(MultiFieldAssociationCheck.List.class) // 指定存放重复注解的容器
+@Constraint(validatedBy = MultiFieldAssociationCheckValidator.class) // The validator class must be specified
+@Repeatable(MultiFieldAssociationCheck.List.class) // Container for repeated annotations
 public @interface MultiFieldAssociationCheck {
 
     @Target(ElementType.TYPE)
@@ -19,32 +19,32 @@ public @interface MultiFieldAssociationCheck {
     }
 
     /**
-     * 当什么条件下校验,必须是一个spel表达式
+     * Condition under which to validate,must be a SpEL expression
      */
     String when();
 
     /**
-     * 必须满足什么条件,必须是一个spel表达式
+     * Condition that must be satisfied,must be a SpEL expression
      */
     String must();
 
     /**
-     * validation 必须要指定的默认异常信息
+     * validation Default error message, required
      */
     String message();
 
     /**
-     * 错误属性名
+     * Name of the field that gets the error
      */
     String errorField();
 
     /**
-     * validation 执行所属分组
+     * validation Validation groups
      */
     Class<?>[] groups() default {};
 
     /**
-     * 负载参数
+     * Payload
      */
     Class<? extends Payload>[] payload() default {};
 }

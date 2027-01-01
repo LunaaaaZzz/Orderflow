@@ -27,21 +27,21 @@ public class RedisConfig {
 
         StringRedisSerializer stringSerializer = new StringRedisSerializer();
 
-        // key采用String序列化
+        // key Use String serialization
         template.setKeySerializer(stringSerializer);
         template.setHashKeySerializer(stringSerializer);
 
-        // value采用Jackson序列化
+        // value Use Jackson serialization
         Jackson2JsonRedisSerializer<Object> jacksonSerializer = new Jackson2JsonRedisSerializer<>(Object.class);
         ObjectMapper om = new ObjectMapper();
 
-        // 注册Java8时间模块
+        // Register the Java 8 time module
         om.registerModule(new JavaTimeModule());
         om.setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.ANY);
-        // 启用默认的类型信息序列化，支持多态反序列化
+        // Enable default typing to support polymorphic deserialization
         om.activateDefaultTyping(LaissezFaireSubTypeValidator.instance, ObjectMapper.DefaultTyping.NON_FINAL);
 
-        // 禁用写入日期为timestamps，改为ISO-8601字符串日期格式
+        // Do not write dates as timestamps; use ISO-8601 strings instead
         om.disable(SerializationFeature.WRITE_DATE_KEYS_AS_TIMESTAMPS);
 
         jacksonSerializer.setObjectMapper(om);

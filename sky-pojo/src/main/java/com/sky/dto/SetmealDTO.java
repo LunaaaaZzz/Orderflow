@@ -17,47 +17,47 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Data
-@ApiModel("套餐模版")
+@ApiModel("Set meal model")
 public class SetmealDTO implements Serializable {
 
-    @ApiModelProperty("套餐ID")
-    @NotNull(groups = Update.class, message = "套餐ID不能为空")
+    @ApiModelProperty("Set meal ID")
+    @NotNull(groups = Update.class, message = "Set meal ID is required")
     private Long id;
 
-    //分类id
-    @ApiModelProperty(value = "分类ID", required = true)
-    @NotNull(message = "分类ID不能为空")
+    //Category id
+    @ApiModelProperty(value = "Category ID", required = true)
+    @NotNull(message = "Category ID is required")
     private Long categoryId;
 
-    //套餐名称
-    @ApiModelProperty(value = "套餐名称", required = true)
-    @NotBlank(message = "套餐名称不能为空")
+    //Set meal name
+    @ApiModelProperty(value = "Set meal name", required = true)
+    @NotBlank(message = "Set meal name is required")
     private String name;
 
-    //套餐价格
-    @ApiModelProperty(value = "套餐价格", required = true)
-    @NotNull(message = "套餐价格不能为空")
-    @Range(message = "套餐价格错误")
+    //Set meal price
+    @ApiModelProperty(value = "Set meal price", required = true)
+    @NotNull(message = "Set meal price is required")
+    @Range(message = "Invalid set meal price")
     private BigDecimal price;
 
-    //状态 0:停用 1:启用
-    @ApiModelProperty(value = "套餐状态", allowableValues = "0, 1", required = true)
-    @NotNull(message = "状态不能为空")
-    @Range(max = 1L, message = "状态错误")
+    //Status 0:disabled 1:Enabled
+    @ApiModelProperty(value = "Set meal status", allowableValues = "0, 1", required = true)
+    @NotNull(message = "Status is required")
+    @Range(max = 1L, message = "Invalid status")
     private Integer status;
 
-    //描述信息
-    @ApiModelProperty("套餐描述")
+    //Description
+    @ApiModelProperty("Set meal description")
     private String description;
 
-    //图片
-    @ApiModelProperty("套餐图片")
-    @NotBlank(message = "套餐图片不能为空")
+    //Image
+    @ApiModelProperty("Set meal image")
+    @NotBlank(message = "Set meal image is required")
     private String image;
 
-    //套餐菜品关系
+    //Set meal dishes
     @Valid
-    @NotEmpty(message = "套餐菜品不能为空")
+    @NotEmpty(message = "Set meal dishes are required")
     private List<SetmealDish> setmealDishes;
 
 }

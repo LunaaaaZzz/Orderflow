@@ -47,11 +47,11 @@ public class UserServiceImpl implements UserService {
             throw new LoginFailedException(MessageConstant.LOGIN_FAILED);
         }
 
-        // 查找数据库中是否存在对应openid的用户
+        // Check whether a user with this openid exists in the database
         User user = userMapper.getUserByOpenid(openid);
 
         if (user == null) {
-            // 数据库中不存在对应用户，默认新增对应openid的用户
+            // The user does not exist, create a new user with this openid
             user = User.builder()
                     .openid(openid)
                     .createTime(LocalDateTime.now())

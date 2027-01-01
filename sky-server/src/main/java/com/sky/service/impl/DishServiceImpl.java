@@ -56,31 +56,31 @@ public class DishServiceImpl implements DishService {
     }
 
     @Override
-    @Transactional // 涉及多表操作，需要开启事务，需要注意避免出现长事务
+    @Transactional // Touches multiple tables so it needs a transaction; avoid long transactions
     public boolean saveDish(DishDTO dishDTO) {
-        // 查找菜品名称是否重复
+        // Check whether the dish name is a duplicate
         Dish dish = dishMapper.getDishByDishName(dishDTO.getName());
         if (dish != null) {
-            throw new BusinessException("菜品名称重复");
+            throw new BusinessException("Duplicate dish name");
         }
 
-        // 查找分类ID是否存在
+        // Check whether the category ID exists
         Category category = categoryMapper.getCategoryById(dishDTO.getCategoryId());
         if (category == null) {
-            throw new BusinessException("分类ID不存在");
+            throw new BusinessException("Category ID does not exist");
         }
 
         dish = new Dish();
         BeanUtils.copyProperties(dishDTO, dish);
         int affectRow = dishMapper.saveDish(dish);
 
-        // 插入口味表
+        // Insert into the flavor table
         List<DishFlavor> dishFlavors = dishDTO.getFlavors();
         int affectRows = 0;
         if (!CollectionUtils.isEmpty(dishFlavors)) {
             Long dishID = dish.getId();
             dishFlavors.forEach(dishFlavor -> dishFlavor.setDishId(dishID));
-            // 口味集合不为空时才进行插入
+            // Insert only when the flavor list is not empty
             affectRows = dishFlavorMapper.saveBatch(dishFlavors);
         }
         deleteAllDishCache();
@@ -91,26 +91,26 @@ public class DishServiceImpl implements DishService {
     @Override
     @Transactional
     public boolean deleteDishByIds(List<Long> ids) {
-        // 查找需要被删除的菜品ID是否是起售中
+        // Check whether any dish to delete is on sale
         List<Long> sellingDishIds = dishMapper.getSellingDishListByIds(ids);
         if (sellingDishIds.size() != 0) {
-            throw new DeletionNotAllowedException("删除失败，菜品ID为：" + sellingDishIds + " 状态为起售中");
+            throw new DeletionNotAllowedException("Delete failed, dish ID: " + sellingDishIds + " is on sale");
         }
-        // 查找菜品ID是否存在关联的套餐
+        // Check whether the dish IDs are linked to set meals
         List<Long> setMealWithDish = setMealDishMapper.getCountByDishIds(ids);
         if (setMealWithDish.size() != 0) {
-            throw new DeletionNotAllowedException("删除失败，菜品ID为：" + setMealWithDish + " 存在关联套餐");
+            throw new DeletionNotAllowedException("Delete failed, dish ID: " + setMealWithDish + " is linked to a set meal");
         }
-        // 查找被删除菜品的图片地址
+        // Find the image URLs of the dishes to delete
         List<String> images = dishMapper.getDishImagesByIds(ids);
-        // 删除菜品
+        // Delete dishes
         int affectRows = dishMapper.deleteByIds(ids);
 
-        // 删除菜品对应的口味数据
+        // Delete the flavors of the dishes
         affectRows *= dishFlavorMapper.deleteByDishIds(ids);
         deleteAllDishCache();
 
-        // 删除阿里云oss对应文件
+        // Delete the files in Aliyun OSS
         aliOssUtil.deleteFileBatch(images);
 
         return affectRows >= 0;
@@ -120,7 +120,7 @@ public class DishServiceImpl implements DishService {
     public DishVO getDishVOById(Long id) {
         DishVO dishVO = dishMapper.getDishVOById(id);
         if (dishVO == null) {
-            throw new BusinessException("菜品ID不存在");
+            throw new BusinessException("Dish ID does not exist");
         }
         return dishVO;
     }
@@ -130,30 +130,30 @@ public class DishServiceImpl implements DishService {
     public boolean updateDish(DishDTO dishDTO) {
         Dish dish = dishMapper.getDishById(dishDTO.getId());
         if (dish == null) {
-            throw new BusinessException("菜品ID不存在");
+            throw new BusinessException("Dish ID does not exist");
         }
 
-        // 当数据库中得到的菜品名称和传入的菜品名称不同时，需要判断菜品名称是否重复
+        // When the dish name from the database differs from the new name, check whether the new name is a duplicate
         if (!dishDTO.getName().equals(dish.getName())) {
             if (dishMapper.getDishByDishName(dishDTO.getName()) != null) {
-                throw new BusinessException("菜品名称重复");
+                throw new BusinessException("Duplicate dish name");
             }
         }
 
         if (!dish.getImage().equals(dishDTO.getImage())) {
-            // 图片发生改变需要修改阿里云图片
+            // If the image changed, update the image in Aliyun OSS
             aliOssUtil.deleteFile(dish.getImage());
         }
 
         BeanUtils.copyProperties(dishDTO, dish);
-        // 更新菜品
+        // Update dish
         int affectRow = dishMapper.updateDish(dish);
 
-        // 更新口味数据
+        // Update flavors
         List<DishFlavor> dishFlavors = dishDTO.getFlavors();
-        // 先删除原有的数据，然后再插入
+        // Delete the existing rows first, then insert
         dishFlavorMapper.deleteByDishIds(Collections.singletonList(dish.getId()));
-        // 当dishFlavors非空时才进行插入
+        // Insert only when dishFlavors is not empty
         if (!CollectionUtils.isEmpty(dishFlavors)) {
             dishFlavors.forEach(dishFlavor -> dishFlavor.setDishId(dishDTO.getId()));
             dishFlavorMapper.saveBatch(dishFlavors);
@@ -166,16 +166,16 @@ public class DishServiceImpl implements DishService {
     public boolean updateDishStatus(Long id, Integer status) {
         Dish dish = dishMapper.getDishById(id);
         if (dish == null) {
-            throw new BusinessException("菜品ID不存在");
+            throw new BusinessException("Dish ID does not exist");
         }
-        // 如果菜品关联了套餐就不能停售
+        // A dish linked to a set meal cannot be discontinued
         List<Long> setMealWithDish = setMealDishMapper.getCountByDishIds(Collections.singletonList(id));
         if (setMealWithDish.size() != 0 && status == 0) {
-            throw new BusinessException("修改状态失败，菜品ID为：" + setMealWithDish + " 存在关联套餐");
+            throw new BusinessException("Failed to update status, dish ID: " + setMealWithDish + " is linked to a set meal");
         }
         dish.setStatus(status);
         int affectRow = dishMapper.updateDish(dish);
-        // 直接清空菜品缓存
+        // Clear the dish cache
         deleteAllDishCache();
 
         return affectRow > 0;
@@ -192,17 +192,17 @@ public class DishServiceImpl implements DishService {
         String jsonStr = (String) redisTemplate.opsForHash().get(RedisConstant.SHOP_CATEGORY_DISHES, categoryId.toString());
 
         if (jsonStr == null) {
-            // 对象为空要从数据库中获取
+            // If the object is empty, load it from the database
             List<DishVO> dishVOList = dishMapper.getDishVoListByCategoryId(categoryId);
             String json = JSONObject.toJSONString(dishVOList);
             redisTemplate.opsForHash().put(RedisConstant.SHOP_CATEGORY_DISHES, categoryId.toString(), json);
             return dishVOList;
         }
-        // 如果jsonStr不为空，那就转对象为List<DishVo>
+        // If jsonStr is not empty, convert it to List<DishVo>
         return JSONArray.parseArray(jsonStr, DishVO.class);
     }
 
-    // 删除所有菜品缓存
+    // Delete all dish cache entries
     private void deleteAllDishCache() {
         redisTemplate.delete(RedisConstant.SHOP_CATEGORY_DISHES);
     }

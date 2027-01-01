@@ -6,12 +6,12 @@ import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
- * C端用户登录
+ * C Mini-program user login
  */
 @Data
 public class UserLoginDTO implements Serializable {
 
-    @NotBlank(message = "code不能为空")
+    @NotBlank(message = "code is required")
     private String code;
 
 }

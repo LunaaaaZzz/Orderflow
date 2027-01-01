@@ -9,13 +9,13 @@ import java.io.Serializable;
 @Data
 public class OrdersRejectionDTO implements Serializable {
 
-    @ApiModelProperty(value = "订单ID", required = true)
-    @NotNull(message = "订单ID不能为空")
+    @ApiModelProperty(value = "Order ID", required = true)
+    @NotNull(message = "Order ID is required")
     private Long id;
 
-    //订单拒绝原因
-    @ApiModelProperty(value = "拒绝原因", required = true)
-    @NotNull(message = "拒绝原因不能为空")
+    //Order rejection reason
+    @ApiModelProperty(value = "Rejection reason", required = true)
+    @NotNull(message = "Rejection reason is required")
     private String rejectionReason;
 
 }

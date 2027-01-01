@@ -17,7 +17,7 @@ import java.util.List;
 @Mapper
 public interface SetMealMapper {
 
-    // 根据分类ID查找套餐
+    // Get set meals by category ID
     @Select("select count(1) from setmeal where category_id = #{id}")
     int getCountByCategoryId(Long id);
 
@@ -27,7 +27,7 @@ public interface SetMealMapper {
     @AutoSet(OperationType.INSERT)
     int saveSetMeal(Setmeal setmeal);
 
-    @Select("select count(1) from setmeal where name = #{namd}")
+    @Select("select count(1) from setmeal where name = #{name}")
     int getByMealName(String name);
 
     Page<SetmealVO> listAllSetMeal(SetmealPageQueryDTO setmealPageQueryDTO);

@@ -1,7 +1,7 @@
 package com.sky.exception;
 
 /**
- * 密码修改失败异常
+ * Password change failed exception
  */
 public class PasswordEditFailedException extends BaseException{
 

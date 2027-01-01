@@ -18,25 +18,25 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public class WebSocketServer {
 
-    // 每次有新的客户端连接，WebSocket 容器都会创建一个新的 WebSocketServer 实例
-    // 所以必须要用static修饰才能保证消息推送成功
+    // For every new client connection, the WebSocket container creates a new WebSocketServer instance,
+    // so the map must be static for message pushes to work
     private final static Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
 
     @OnOpen
     public void onOpen(Session session, @PathParam("sid") String sid) {
-        // 关联 session 和 sid
+        // Maps sid
         SESSIONS.put(sid, session);
-        log.info("建立连接，sessionId=" + session.getId());
+        log.info("Connection opened, sessionId=" + session.getId());
     }
 
     @OnMessage
     public void onMessage(String message, @PathParam("sid") String sid) {
-        log.info("收到来自客户端：" + sid + "的信息:" + message);
+        log.info("Received from client " + sid + ", message: " + message);
     }
 
     @OnClose
     public void onClose(@PathParam("sid") String sid)  {
-        log.info("连接断开:" + sid);
+        log.info("Connection closed:" + sid);
         SESSIONS.remove(sid);
     }
 
@@ -44,10 +44,10 @@ public class WebSocketServer {
         Collection<Session> session = SESSIONS.values();
         for (Session s : session) {
             try {
-                //服务器向客户端发送消息
-                log.info("推送消息" + message);
+                //Server sends a message to the client
+                log.info("Push message: " + message);
                 s.getBasicRemote().sendText(message);
-                log.info("消息推送成功");
+                log.info("Message pushed successfully");
             } catch (Exception e) {
                 e.printStackTrace();
             }

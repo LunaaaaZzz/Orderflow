@@ -12,28 +12,28 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 @Data
-@ApiModel("分类模版")
+@ApiModel("Category model")
 public class CategoryDTO implements Serializable {
 
-    //主键
-    @ApiModelProperty("分类ID")
-    @NotNull(groups = Update.class, message = "分类ID不能为空")
+    //Primary key
+    @ApiModelProperty("Category ID")
+    @NotNull(groups = Update.class, message = "Category ID is required")
     private Long id;
 
-    //类型 1 菜品分类 2 套餐分类
-    @ApiModelProperty(value = "类型", allowableValues = "1, 2", required = true)
-    @Range(min = 1L, max = 2L, message = "分类类型有误，请输入1或2")
-    @NotNull(groups = Add.class, message = "类型不能为空")
+    //Type: 1 dish category, 2 set meal category
+    @ApiModelProperty(value = "Type", allowableValues = "1, 2", required = true)
+    @Range(min = 1L, max = 2L, message = "Invalid category type, please enter 1 or 2")
+    @NotNull(groups = Add.class, message = "Type is required")
     private Integer type;
 
-    //分类名称
-    @ApiModelProperty(value = "分类名称", required = true)
-    @NotBlank(message = "分类名称不能为空")
+    //Category name
+    @ApiModelProperty(value = "Category name", required = true)
+    @NotBlank(message = "Category name is required")
     private String name;
 
-    //排序
-    @ApiModelProperty(value = "排序值", required = true)
-    @NotNull(message = "排序值不能为空")
+    //Sort order
+    @ApiModelProperty(value = "Sort value", required = true)
+    @NotNull(message = "Sort value is required")
     private Integer sort;
 
 }

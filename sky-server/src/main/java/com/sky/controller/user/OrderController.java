@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController("UserOrderController")
 @Slf4j
-@Api(tags = "订单相关接口")
+@Api(tags = "Order APIs")
 @Validated
 @RequestMapping("/user/order")
 public class OrderController {
@@ -28,57 +28,57 @@ public class OrderController {
     private OrderService orderService;
 
     @PostMapping("/submit")
-    @ApiOperation("提交订单接口")
+    @ApiOperation("Submit order API")
     public Result<OrderSubmitVO> submit(@RequestBody @Validated OrdersSubmitDTO ordersSubmitDTO) {
-        log.info("提交订单: {}", ordersSubmitDTO);
+        log.info("Submit order: {}", ordersSubmitDTO);
         OrderSubmitVO submitVO = orderService.submit(ordersSubmitDTO);
         return Result.success(submitVO);
     }
 
     @PutMapping("/payment")
-    @ApiOperation("订单支付")
+    @ApiOperation("Order payment")
     public Result<OrderPaymentVO> payment(@RequestBody @Validated OrdersPaymentDTO ordersPaymentDTO) {
-        log.info("订单支付：{}", ordersPaymentDTO);
+        log.info("Order payment: {}", ordersPaymentDTO);
         orderService.payment(ordersPaymentDTO);
         return Result.success();
     }
 
     @GetMapping("/historyOrders")
-    @ApiOperation("查询历史订单")
+    @ApiOperation("Get order history")
     public Result<PageResult<OrderVO>> getHistoryOrders(OrdersPageQueryDTO ordersPageQueryDTO) {
-        log.info("历史订单查询: {}", ordersPageQueryDTO);
+        log.info("Order history query: {}", ordersPageQueryDTO);
         PageResult<OrderVO> orderVOPageResult = orderService.getHistoryOrders(ordersPageQueryDTO);
         return Result.success(orderVOPageResult);
     }
 
     @GetMapping("/orderDetail/{id}")
-    @ApiOperation("查询订单详情")
-    public Result<OrderVO> getOrderDetail(@PathVariable @ApiParam(value = "订单id", required = true) Long id) {
-        log.info("查询订单详情，ID：{}", id);
+    @ApiOperation("Get order details")
+    public Result<OrderVO> getOrderDetail(@PathVariable @ApiParam(value = "Order id", required = true) Long id) {
+        log.info("Get order details, ID: {}", id);
         OrderVO orderVO = orderService.getUserOrderDetail(id);
         return Result.success(orderVO);
     }
 
     @PostMapping("/repetition/{id}")
-    @ApiOperation("再次下单")
-    public Result<?> repeatOrder(@PathVariable @ApiParam(value = "订单ID", required = true) Long id) {
-        log.info("再次下单，ID：{}", id);
+    @ApiOperation("Order again")
+    public Result<?> repeatOrder(@PathVariable @ApiParam(value = "Order ID", required = true) Long id) {
+        log.info("Order again, ID: {}", id);
         orderService.repeatOrder(id);
         return Result.success();
     }
 
     @PutMapping("/cancel/{id}")
-    @ApiOperation("取消订单")
+    @ApiOperation("Cancel order")
     public Result<?> cancelOrder(@PathVariable Long id) {
-        log.info("取消订单，ID: {}", id);
+        log.info("Cancel order, ID: {}", id);
         orderService.userCancelOrder(id);
         return Result.success();
     }
 
     @GetMapping("/reminder/{id}")
-    @ApiOperation("催单")
+    @ApiOperation("Remind shop")
     public Result<?> remindOrder(@PathVariable Long id) {
-        log.info("催单，ID：{}", id);
+        log.info("Remind shop, ID: {}", id);
         orderService.remindOrder(id);
         return Result.success();
     }

@@ -10,7 +10,7 @@ public interface OrderService {
     OrderSubmitVO submit(OrdersSubmitDTO ordersSubmitDTO);
 
     /**
-     * 订单支付
+     * Order payment
      * @param ordersPaymentDTO
      * @return
      */

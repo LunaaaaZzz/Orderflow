@@ -17,22 +17,22 @@ import java.util.List;
 @RestController("userDishController")
 @RequestMapping("/user/dish")
 @Slf4j
-@Api(tags = "菜品相关接口")
+@Api(tags = "Dish APIs")
 @Validated
 public class DishController {
     @Autowired
     private DishService dishService;
 
     /**
-     * 根据分类id查询菜品
+     * Get dishes by category ID
      *
      * @param categoryId
      * @return
      */
     @GetMapping("/list")
-    @ApiOperation("根据分类id查询菜品")
+    @ApiOperation("Get dishes by category ID")
     public Result<List<DishVO>> list(@RequestParam Long categoryId) {
-        log.info("根据分类ID查找菜品，分类ID：{}", categoryId);
+        log.info("Get dishes by category ID, category ID: {}", categoryId);
         List<DishVO> dishVOList = dishService.getDishVoListByCategoryId(categoryId);
         return Result.success(dishVOList);
     }

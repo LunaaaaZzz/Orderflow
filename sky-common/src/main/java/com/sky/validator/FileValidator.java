@@ -24,21 +24,28 @@ public class FileValidator implements ConstraintValidator<File, MultipartFile> {
 
         constraintValidatorContext.disableDefaultConstraintViolation();
 
-        // 判断文件大小
+        // No file in the request
+        if (file == null) {
+            constraintValidatorContext.buildConstraintViolationWithTemplate("Please select a file to upload")
+                    .addConstraintViolation();
+            return false;
+        }
+
+        // Check the file size
         if (file.getSize() > maxSize * 1024 * 1024) {
-            constraintValidatorContext.buildConstraintViolationWithTemplate("文件超出大小限制, 最大为: " + maxSize + "MB")
+            constraintValidatorContext.buildConstraintViolationWithTemplate("File exceeds the size limit, max is: " + maxSize + "MB")
                     .addConstraintViolation();
             return false;
         }
 
-        // 判断是否是空文件
+        // Check whether the file is empty
         if (file.isEmpty()) {
-            constraintValidatorContext.buildConstraintViolationWithTemplate("不允许上传空文件")
+            constraintValidatorContext.buildConstraintViolationWithTemplate("Empty files are not allowed")
                     .addConstraintViolation();
             return false;
         }
 
-        // 判断文件类型
+        // Check the file type
         if (allowFileTypes.length != 0) {
             try {
                 String fileType = Objects.requireNonNull(file.getOriginalFilename()).substring(file.getOriginalFilename().lastIndexOf(".") + 1);
@@ -47,7 +54,7 @@ public class FileValidator implements ConstraintValidator<File, MultipartFile> {
                     throw new RuntimeException();
                 }
             }catch (Exception e) {
-                constraintValidatorContext.buildConstraintViolationWithTemplate("不支持的文件类型")
+                constraintValidatorContext.buildConstraintViolationWithTemplate("Unsupported file type")
                         .addConstraintViolation();
                 return false;
             }

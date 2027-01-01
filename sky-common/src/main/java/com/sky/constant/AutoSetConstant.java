@@ -1,11 +1,11 @@
 package com.sky.constant;
 
 /**
- * 公共字段自动填充相关常量
+ * Constants for auto-filling common fields
  */
 public class AutoSetConstant {
     /**
-     * 实体类中的方法名称
+     * Setter method names in entity classes
      */
     public static final String SET_CREATE_TIME = "setCreateTime";
     public static final String SET_UPDATE_TIME = "setUpdateTime";
