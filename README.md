@@ -40,18 +40,6 @@ sky-server   controllers (admin/ and user/), services, MyBatis mappers, config, 
 
 Requests flow `Controller → Service → Mapper → MySQL`, with cross-cutting concerns handled by JWT interceptors, an AOP aspect that fills audit fields, and a global exception handler.
 
-## What I added
-
-- **AI customer-service agent** (`ChatController`, `ChatServiceImpl`): a manual tool-use loop on the Claude API with four tools that call the existing service layer, so the same ownership and order-state rules apply. Conversation history is kept in Redis (30-minute TTL, last 16 messages), and the loop is capped at 5 tool rounds.
-- **CI/CD**: a GitHub Actions workflow builds all modules on every pull request and push to `master`. Pushes to `master` also build a Docker image and publish it to GitHub Container Registry.
-- **Docker**: a multi-stage `Dockerfile` (Maven build stage, then a small JRE runtime image).
-- **Bug and security fixes**, including:
-  - order history accepted any `userId` from the request (IDOR); the user is now always taken from the JWT, with ownership checks on "order again" and reminders
-  - order-history pagination counted order-detail rows instead of orders
-  - `OrderStateContext` stored the current order in a field of a singleton bean (a race between concurrent requests); it is now stateless
-  - the payment-timeout job failed whenever two or more orders expired at the same time
-  - "order again" rejected valid orders containing the same dish with different flavors
-  - clearer errors and HTTP timeouts for Baidu Maps calls
 
 ## Known limitations
 
