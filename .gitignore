@@ -2,6 +2,7 @@
 .idea
 *.iml
 *.class
-*Test.java
-**/test/
 .claude/
+
+# Local config with real passwords/keys - never commit
+**/application-dev*.yml
