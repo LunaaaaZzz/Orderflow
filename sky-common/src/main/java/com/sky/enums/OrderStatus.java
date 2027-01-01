@@ -4,12 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 public enum OrderStatus {
-    PENDING_PAYMENT(1),  // 待付款
-    TO_BE_CONFIRMED(2),  // 待接单
-    CONFIRMED(3),  // 已接单
-    DELIVERY_IN_PROGRESS(4),  // 派送中
-    COMPLETED(5),  // 已完成
-    CANCELLED(6);  // 已取消
+    PENDING_PAYMENT(1),  // Pending payment
+    TO_BE_CONFIRMED(2),  // Awaiting confirmation
+    CONFIRMED(3),  // Confirmed
+    DELIVERY_IN_PROGRESS(4),  // Out for delivery
+    COMPLETED(5),  // Completed
+    CANCELLED(6);  // Cancelled
 
     private static final Map<Integer, OrderStatus> STATE_MAP = new HashMap<>();
 

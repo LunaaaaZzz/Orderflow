@@ -1,0 +1,52 @@
+# Copy this file to application-dev.yml (same folder) and fill in your own values.
+# application-dev.yml is git-ignored and docker-ignored: never commit real secrets.
+
+sky:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: localhost
+    port: 3306
+    database: sky_take_out
+    username: root
+    password: your-mysql-password
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      password: ""            # leave empty if Redis has no password
+
+  jwt:
+    admin-secret-key: change-me-to-a-long-random-string
+    user-secret-key: change-me-to-another-long-random-string
+
+  alioss:                     # Aliyun OSS, used for dish image upload
+    access-key-id: your-access-key-id
+    access-key-secret: your-access-key-secret
+    bucket-name: your-bucket
+    endpoint: oss-cn-hangzhou.aliyuncs.com
+    region: cn-hangzhou
+
+  wechat:                     # WeChat mini-program login (payment is mocked)
+    appid: your-appid
+    secret: your-app-secret
+    mchid: ""
+    mch-serial-no: ""
+    private-key-file-path: ""
+    api-v3-key: ""
+    notify-url: ""
+    refund-notify-url: ""
+
+  baidu:                      # Baidu Maps, used for the delivery-distance check
+    ak: your-baidu-ak
+    location-url: https://api.map.baidu.com/geocoding/v3
+    distance-url: https://api.map.baidu.com/directionlite/v1/riding
+
+  shop:
+    location:                 # shop coordinates
+      lng: 116.397128
+      lat: 39.916527
+    limit-distance: 5000      # max delivery distance in meters
+
+# The AI assistant reads the ANTHROPIC_API_KEY environment variable (not this file).

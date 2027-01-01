@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController("userSetMealController")
 @RequestMapping("/user/setmeal")
-@Api(tags = "套餐相关接口")
+@Api(tags = "Set meal APIs")
 @Slf4j
 @Validated
 public class SetMealController {
@@ -23,29 +23,29 @@ public class SetMealController {
     private SetMealService setMealService;
 
     /**
-     * 条件查询
+     * Conditional query
      *
      * @param categoryId
      * @return
      */
     @GetMapping("/list")
-    @ApiOperation("根据分类id查询套餐")
+    @ApiOperation("Get set meals by category ID")
     public Result<List<Setmeal>> list(@RequestParam Long categoryId) {
-        log.info("根据分类ID查询套餐列表，分类ID：{}", categoryId);
+        log.info("Get set meals by category ID, category ID: {}", categoryId);
         List<Setmeal> setmealList = setMealService.getSetMealListByCategoryId(categoryId);
         return Result.success(setmealList);
     }
 
     /**
-     * 根据套餐id查询包含的菜品列表
+     * Get dishes in a set meal by set meal ID
      *
      * @param id
      * @return
      */
     @GetMapping("/dish/{id}")
-    @ApiOperation("根据套餐id查询包含的菜品列表")
+    @ApiOperation("Get dishes in a set meal by set meal ID")
     public Result<List<DishItemVO>> dishList(@PathVariable Long id) {
-        log.info("根据套餐ID查询包含的菜品列表，套餐ID：{}", id);
+        log.info("Get dishes in a set meal, set meal ID: {}", id);
         List<DishItemVO> dishItemVOList = setMealService.getDishListBySetMealId(id);
         return Result.success(dishItemVOList);
     }

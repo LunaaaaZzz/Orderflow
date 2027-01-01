@@ -18,32 +18,32 @@ public class ShopTask {
     @Autowired
     private OrderMapper orderMapper;
 
-    // 每一分钟查询数据库中存在的超时待付款的订单
+    // Every minute, find orders whose payment has timed out
     @Scheduled(cron = "0 * * * * ?")
     public void dealWithTimeoutOrder() {
-        log.info("定时处理超时待付款的订单");
+        log.info("Scheduled handling of payment-timeout orders");
         List<Orders> orders = orderMapper.findTimeoutOrders();
         if (!CollectionUtils.isEmpty(orders)) {
             for (Orders order : orders) {
                 order.setStatus(Orders.CANCELLED);
                 order.setCancelTime(LocalDateTime.now());
-                order.setCancelReason("支付超时，取消订单");
+                order.setCancelReason("Payment timed out, order cancelled");
             }
-            orderMapper.updateOrderBatch(orders);
+            orders.forEach(orderMapper::update);
         }
     }
 
-    // 每天凌晨1点钟检查数据库中是否存在派送中的订单
+    // Every day at 1 a.m., check for orders still out for delivery
     @Scheduled(cron = "0 0 1 * * ?")
     public void checkDeliveringOrders() {
-        log.info("定时处理派送中的订单");
+        log.info("Scheduled handling of orders out for delivery");
         List<Orders> orders = orderMapper.existsOrdersWithStatus();
         if (!CollectionUtils.isEmpty(orders)) {
             for (Orders order : orders) {
                 order.setStatus(Orders.COMPLETED);
                 order.setDeliveryTime(LocalDateTime.now());
             }
-            orderMapper.updateOrderBatch(orders);
+            orders.forEach(orderMapper::update);
         }
     }
 }

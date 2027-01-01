@@ -17,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @Slf4j
 @RequestMapping("/admin/common")
-@Api(tags = "通用接口")
+@Api(tags = "Common APIs")
 @Validated
 public class CommonController {
 
@@ -25,9 +25,9 @@ public class CommonController {
     private AliOssUtil aliOssUtil;
 
     @PostMapping("/upload")
-    @ApiOperation("文件上传接口")
+    @ApiOperation("File upload API")
     public Result<String> uploadFile(
-            @ApiParam("需要上传的文件")
+            @ApiParam("File to upload")
             @File(maxSize = 5, allowFileTypes = {"jpg", "jpeg", "png", "gif"})
             MultipartFile file
     ) {

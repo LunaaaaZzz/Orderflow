@@ -13,16 +13,15 @@ import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.MessageParam;
 import com.anthropic.models.messages.StopReason;
-import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.TextBlockParam;
 import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolResultBlockParam;
 import com.anthropic.models.messages.ToolUseBlock;
-import com.anthropic.models.messages.ToolUseBlockParam;
 import com.sky.constant.RedisConstant;
 import com.sky.dto.OrdersPageQueryDTO;
 import com.sky.entity.OrderDetail;
 import com.sky.entity.Orders;
+import com.sky.exception.BusinessException;
 import com.sky.result.PageResult;
 import com.sky.service.ChatService;
 import com.sky.service.OrderService;
@@ -31,10 +30,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -53,13 +58,15 @@ public class ChatServiceImpl implements ChatService {
     private static final long HISTORY_TTL_SECONDS = 1800; // 30-minute session window
 
     private static final String SYSTEM_PROMPT =
-        "You are a customer service agent for Sky Takeout (苍穹外卖), a food delivery platform. " +
+        "You are a customer service agent for Sky Takeout, a food delivery platform. " +
         "Help users with: checking order status (ask for the order ID if not provided), " +
         "canceling orders (only pending-payment or unconfirmed orders can be canceled — " +
         "always confirm intent before calling cancel_order), " +
         "viewing recent order history, and checking whether the restaurant is open. " +
         "Respond in the same language the user writes in (Chinese or English). " +
         "Be concise and friendly. Use tools to retrieve real data rather than guessing.";
+
+    private static final List<Tool> TOOL_DEFINITIONS = buildToolDefinitions();
 
     @Autowired
     private OrderService orderService;
@@ -79,6 +86,9 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public String chat(Long userId, String userMessage) {
+        if (!StringUtils.hasText(userMessage)) {
+            throw new BusinessException("Message must not be empty");
+        }
         List<MessageParam> messages = loadHistory(userId);
         messages.add(MessageParam.builder()
                 .role(MessageParam.Role.USER)
@@ -101,105 +111,101 @@ public class ChatServiceImpl implements ChatService {
      *
      * Flow per iteration:
      *   1. Call Claude with the current message list + tool definitions
-     *   2. If stop_reason == end_turn  → return the final text
-     *   3. If stop_reason == tool_use  → execute tools, append results, repeat
+     *   2. If stop_reason == tool_use  → execute tools, append results, repeat
+     *   3. Otherwise                   → return the final text
      */
     private String runAgentLoop(List<MessageParam> messages) {
-        List<Tool> toolDefs = buildToolDefinitions();
         List<MessageParam> loopMessages = new ArrayList<>(messages);
 
         for (int i = 0; i < MAX_TOOL_ITERATIONS; i++) {
-            MessageCreateParams params = MessageCreateParams.builder()
+            MessageCreateParams.Builder builder = MessageCreateParams.builder()
                     .model(MODEL)
                     .maxTokens(MAX_TOKENS)
                     // Cache the stable system prompt — the TTL won't fire below the
                     // haiku minimum (2048 tokens), but the marker is here for when
                     // the prompt grows (e.g., injecting live menu data).
-                    .systemOfTextBlockParams(List.of(
+                    .systemOfTextBlockParams(Collections.singletonList(
                             TextBlockParam.builder()
                                     .text(SYSTEM_PROMPT)
                                     .cacheControl(CacheControlEphemeral.builder().build())
                                     .build()))
-                    .messages(loopMessages)
-                    .addTool(toolDefs.get(0))
-                    .addTool(toolDefs.get(1))
-                    .addTool(toolDefs.get(2))
-                    .addTool(toolDefs.get(3))
-                    .build();
+                    .messages(loopMessages);
+            TOOL_DEFINITIONS.forEach(builder::addTool);
 
-            Message response = anthropicClient.messages().create(params);
+            Message response = anthropicClient.messages().create(builder.build());
             StopReason stopReason = response.stopReason().orElse(null);
 
-            if (StopReason.END_TURN.equals(stopReason)) {
-                return response.content().stream()
-                        .flatMap(b -> b.text().stream())
-                        .map(TextBlock::text)
-                        .collect(Collectors.joining());
+            if (!StopReason.TOOL_USE.equals(stopReason)) {
+                // end_turn, max_tokens, refusal, ... — return whatever text we got
+                return extractText(response.content());
             }
 
-            if (StopReason.TOOL_USE.equals(stopReason)) {
-                // Echo the full assistant content (text + tool_use blocks) back as
-                // an assistant message — required by the Anthropic API.
-                loopMessages.add(MessageParam.builder()
-                        .role(MessageParam.Role.ASSISTANT)
-                        .contentOfBlockParams(toContentBlockParams(response.content()))
-                        .build());
+            // Echo the full assistant content (text + tool_use blocks) back as
+            // an assistant message — required by the Anthropic API.
+            loopMessages.add(MessageParam.builder()
+                    .role(MessageParam.Role.ASSISTANT)
+                    .contentOfBlockParams(response.content().stream()
+                            .map(ContentBlock::toParam)
+                            .collect(Collectors.toList()))
+                    .build());
 
-                // Execute each tool and collect results.
-                List<ContentBlockParam> toolResults = new ArrayList<>();
-                for (ContentBlock block : response.content()) {
-                    block.toolUse().ifPresent(toolUse -> {
-                        log.info("Executing tool '{}' for input: {}", toolUse.name(), toolUse.input());
-                        String result = dispatchTool(toolUse.name(), toolUse.input().toString());
-                        toolResults.add(ContentBlockParam.ofToolResult(
-                                ToolResultBlockParam.builder()
-                                        .toolUseId(toolUse.id())
-                                        .content(result)
-                                        .build()));
-                    });
+            // Execute each tool and collect results.
+            List<ContentBlockParam> toolResults = new ArrayList<>();
+            for (ContentBlock block : response.content()) {
+                Optional<ToolUseBlock> toolUse = block.toolUse();
+                if (!toolUse.isPresent()) {
+                    continue;
                 }
-
-                loopMessages.add(MessageParam.builder()
-                        .role(MessageParam.Role.USER)
-                        .contentOfBlockParams(toolResults)
-                        .build());
+                ToolUseBlock tu = toolUse.get();
+                log.info("Executing tool '{}' with input: {}", tu.name(), tu._input());
+                String result = dispatchTool(tu.name(), tu._input());
+                toolResults.add(ContentBlockParam.ofToolResult(
+                        ToolResultBlockParam.builder()
+                                .toolUseId(tu.id())
+                                .content(result)
+                                .build()));
             }
+            loopMessages.add(MessageParam.builder()
+                    .role(MessageParam.Role.USER)
+                    .contentOfBlockParams(toolResults)
+                    .build());
         }
 
         log.warn("Agent loop hit MAX_TOOL_ITERATIONS ({}) without reaching end_turn", MAX_TOOL_ITERATIONS);
         return "I'm sorry, I wasn't able to complete your request. Please try again.";
     }
 
-    /**
-     * Convert response ContentBlocks to request ContentBlockParams so the
-     * assistant's tool_use blocks can be echoed back in the next API call.
-     */
-    private List<ContentBlockParam> toContentBlockParams(List<ContentBlock> blocks) {
-        List<ContentBlockParam> params = new ArrayList<>();
-        for (ContentBlock block : blocks) {
-            block.text().ifPresent(t ->
-                    params.add(ContentBlockParam.ofText(
-                            TextBlockParam.builder().text(t.text()).build())));
-            block.toolUse().ifPresent(tu ->
-                    params.add(ContentBlockParam.ofToolUse(
-                            ToolUseBlockParam.builder()
-                                    .id(tu.id())
-                                    .name(tu.name())
-                                    .input(tu.input()) // JsonValue passes through unchanged
-                                    .build())));
-        }
-        return params;
+    private String extractText(List<ContentBlock> blocks) {
+        return blocks.stream()
+                .map(ContentBlock::text)
+                .filter(Optional::isPresent)
+                .map(t -> t.get().text())
+                .collect(Collectors.joining());
     }
 
     // ─── Tool Dispatch ───────────────────────────────────────────────────────
 
-    private String dispatchTool(String toolName, String inputJson) {
-        JSONObject input = JSON.parseObject(inputJson);
+    @SuppressWarnings("unchecked")
+    private String dispatchTool(String toolName, JsonValue rawInput) {
+        Map<String, Object> input;
+        try {
+            input = rawInput.convert(Map.class);
+        } catch (Exception e) {
+            input = null;
+        }
+        if (input == null) {
+            input = Collections.emptyMap();
+        }
+
         switch (toolName) {
-            case "get_order_status":
-                return getOrderStatus(input.getLong("order_id"));
-            case "cancel_order":
-                return cancelOrder(input.getLong("order_id"));
+            case "get_order_status": {
+                Long orderId = toLong(input.get("order_id"));
+                return orderId == null ? "Missing or invalid order_id." : getOrderStatus(orderId);
+            }
+            case "cancel_order": {
+                Long orderId = toLong(input.get("order_id"));
+                return orderId == null ? "Missing or invalid order_id." : cancelOrder(orderId);
+            }
             case "get_recent_orders":
                 return getRecentOrders();
             case "get_shop_status":
@@ -207,6 +213,20 @@ public class ChatServiceImpl implements ChatService {
             default:
                 return "Unknown tool: " + toolName;
         }
+    }
+
+    private static Long toLong(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        if (value instanceof String) {
+            try {
+                return Long.parseLong(((String) value).trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     // ─── Tool Implementations ────────────────────────────────────────────────
@@ -244,13 +264,15 @@ public class ChatServiceImpl implements ChatService {
             OrdersPageQueryDTO dto = new OrdersPageQueryDTO();
             dto.setPage(1);
             dto.setPageSize(5);
+            // OrderService.getHistoryOrders scopes the query to the current user
             PageResult<OrderVO> result = orderService.getHistoryOrders(dto);
             if (result.getRecords().isEmpty()) {
                 return "No orders found.";
             }
             return result.getRecords().stream()
-                    .map(o -> String.format("#%s [%s] ¥%.2f — %s",
+                    .map(o -> String.format("#%s (id %d) [%s] ¥%.2f — %s",
                             o.getNumber(),
+                            o.getId(),
                             statusLabel(o.getStatus()),
                             o.getAmount(),
                             o.getOrderTime()))
@@ -270,22 +292,27 @@ public class ChatServiceImpl implements ChatService {
 
     // ─── Tool Definitions ────────────────────────────────────────────────────
 
-    private List<Tool> buildToolDefinitions() {
-        return List.of(
+    private static Map<String, Object> integerProperty(String description) {
+        Map<String, Object> property = new HashMap<>();
+        property.put("type", "integer");
+        property.put("description", description);
+        return property;
+    }
+
+    private static List<Tool> buildToolDefinitions() {
+        return Arrays.asList(
                 Tool.builder()
                         .name("get_order_status")
                         .description("Get the current status and details of a specific order by its ID. " +
                                 "Returns status, item list, total amount, and order time.")
                         .inputSchema(Tool.InputSchema.builder()
                                 .properties(Tool.InputSchema.Properties.builder()
-                                        .putAdditionalProperty("order_id", JsonValue.from(Map.of(
-                                                "type", "integer",
-                                                "description", "The numeric order ID to look up")))
+                                        .putAdditionalProperty("order_id", JsonValue.from(
+                                                integerProperty("The numeric order ID to look up")))
                                         .build())
-                                .required(List.of("order_id"))
+                                .required(Collections.singletonList("order_id"))
                                 .build())
                         .build(),
-
                 Tool.builder()
                         .name("cancel_order")
                         .description("Cancel an order. Only succeeds for orders in " +
@@ -293,22 +320,19 @@ public class ChatServiceImpl implements ChatService {
                                 "Returns a success message or an error explaining why cancellation failed.")
                         .inputSchema(Tool.InputSchema.builder()
                                 .properties(Tool.InputSchema.Properties.builder()
-                                        .putAdditionalProperty("order_id", JsonValue.from(Map.of(
-                                                "type", "integer",
-                                                "description", "The numeric order ID to cancel")))
+                                        .putAdditionalProperty("order_id", JsonValue.from(
+                                                integerProperty("The numeric order ID to cancel")))
                                         .build())
-                                .required(List.of("order_id"))
+                                .required(Collections.singletonList("order_id"))
                                 .build())
                         .build(),
-
                 Tool.builder()
                         .name("get_recent_orders")
-                        .description("Retrieve the user's 5 most recent orders with status and amount.")
+                        .description("Retrieve the user's 5 most recent orders with ID, status and amount.")
                         .inputSchema(Tool.InputSchema.builder()
                                 .properties(Tool.InputSchema.Properties.builder().build())
                                 .build())
                         .build(),
-
                 Tool.builder()
                         .name("get_shop_status")
                         .description("Check whether the restaurant is currently open or closed.")
@@ -349,7 +373,6 @@ public class ChatServiceImpl implements ChatService {
     private void saveHistory(Long userId, String userMessage, String assistantReply) {
         String key = HISTORY_KEY_PREFIX + userId;
         JSONArray history = new JSONArray();
-
         String existing = (String) redisTemplate.opsForValue().get(key);
         if (existing != null) {
             history = JSON.parseArray(existing);
@@ -360,7 +383,8 @@ public class ChatServiceImpl implements ChatService {
                 .fluentPut("content", userMessage));
         history.add(new JSONObject()
                 .fluentPut("role", "assistant")
-                .fluentPut("content", assistantReply));
+                // The API rejects empty assistant turns, so never persist one
+                .fluentPut("content", StringUtils.hasText(assistantReply) ? assistantReply : "…"));
 
         // Rolling window: drop oldest turns when limit is exceeded
         while (history.size() > MAX_HISTORY_TURNS * 2) {
@@ -374,15 +398,15 @@ public class ChatServiceImpl implements ChatService {
 
     private String statusLabel(Integer status) {
         if (status == null) return "Unknown";
-        switch (status) {
-            case Orders.PENDING_PAYMENT:    return "Pending Payment";
-            case Orders.TO_BE_CONFIRMED:    return "Awaiting Confirmation";
-            case Orders.CONFIRMED:          return "Confirmed";
-            case Orders.DELIVERY_IN_PROGRESS: return "Out for Delivery";
-            case Orders.COMPLETED:          return "Completed";
-            case Orders.CANCELLED:          return "Cancelled";
-            default:                        return "Unknown (" + status + ")";
-        }
+        // Orders.* are boxed Integers (not compile-time constants), so they
+        // can't be used as switch labels — compare with equals instead.
+        if (Objects.equals(status, Orders.PENDING_PAYMENT)) return "Pending Payment";
+        if (Objects.equals(status, Orders.TO_BE_CONFIRMED)) return "Awaiting Confirmation";
+        if (Objects.equals(status, Orders.CONFIRMED)) return "Confirmed";
+        if (Objects.equals(status, Orders.DELIVERY_IN_PROGRESS)) return "Out for Delivery";
+        if (Objects.equals(status, Orders.COMPLETED)) return "Completed";
+        if (Objects.equals(status, Orders.CANCELLED)) return "Cancelled";
+        return "Unknown (" + status + ")";
     }
 
     private String formatItems(List<OrderDetail> details) {

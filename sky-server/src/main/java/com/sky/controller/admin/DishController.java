@@ -27,76 +27,76 @@ import java.util.List;
 @Slf4j
 @RequestMapping("/admin/dish")
 @Validated
-@Api(tags = "菜品相关接口")
+@Api(tags = "Dish APIs")
 public class DishController {
 
     @Autowired
     private DishService dishService;
 
-    @ApiOperation("新增菜品")
+    @ApiOperation("Add dish")
     @PostMapping
     public Result<?> saveDish(@RequestBody @Validated(Add.class) DishDTO dishDTO) {
         boolean result = dishService.saveDish(dishDTO);
-        return result ? Result.success() : Result.error("添加菜品失败");
+        return result ? Result.success() : Result.error("Failed to add dish");
     }
 
-    @ApiOperation("分页查询菜品列表")
+    @ApiOperation("Dish page query")
     @GetMapping("/page")
     public Result<PageResult<DishVO>> getDishList(@Valid DishPageQueryDTO dishPageQueryDTO) {
         PageResult<DishVO> dishVOPageResult = dishService.getDishList(dishPageQueryDTO);
         return Result.success(dishVOPageResult);
     }
 
-    @ApiOperation("删除菜品")
+    @ApiOperation("Delete dishes")
     @DeleteMapping
     public Result<?> deleteDish(
             @RequestParam
-            @ApiParam("需要删除的菜品ID")
-            @NotEmpty(message = "菜品ID不能为空")
+            @ApiParam("Dishes to delete ID")
+            @NotEmpty(message = "Dish ID is required")
             List<Long> ids
     ) {
-        log.info("删除菜品：{}", ids);
+        log.info("Delete dishes: {}", ids);
         boolean result = dishService.deleteDishByIds(ids);
-        return result ? Result.success() : Result.error("删除失败");
+        return result ? Result.success() : Result.error("Delete failed");
     }
 
-    @ApiOperation("根据ID查询菜品")
+    @ApiOperation("Get dish by ID")
     @GetMapping("{id}")
     public Result<DishVO> getDishVOById(@PathVariable Long id) {
-        log.info("查询菜品：{}", id);
+        log.info("Get dish: {}", id);
         DishVO dishVO = dishService.getDishVOById(id);
         return Result.success(dishVO);
     }
 
-    @ApiOperation("修改菜品")
+    @ApiOperation("Update dish")
     @PutMapping
     public Result<?> updateDish(@RequestBody @Validated(Update.class) DishDTO dishDTO) {
-        log.info("更新菜品：{}", dishDTO);
+        log.info("Update dish: {}", dishDTO);
         boolean result = dishService.updateDish(dishDTO);
-        return result ? Result.success() : Result.error("更新失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 
-    @ApiOperation("菜品起售、停售")
+    @ApiOperation("Start or stop selling a dish")
     @PostMapping("/status/{status}")
     public Result<?> updateDishStatus(
             @PathVariable
-            @Range(max = 1L, message = "菜品状态不合法")
-            @ApiParam(value = "菜品状态", allowableValues = "0, 1", required = true)
+            @Range(max = 1L, message = "Invalid dish status")
+            @ApiParam(value = "Dish status", allowableValues = "0, 1", required = true)
             Integer status,
 
-            @ApiParam(value = "菜品ID", required = true)
+            @ApiParam(value = "Dish ID", required = true)
             @RequestParam
             Long id
     ) {
-        log.info("修改菜品状态：id: {}, status: {}", id, status);
+        log.info("Update dish status: id: {}, status: {}", id, status);
         boolean result = dishService.updateDishStatus(id, status);
-        return result ? Result.success() : Result.error("更新失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 
-    @ApiOperation("根据分类ID查询菜品")
+    @ApiOperation("Get dishes by category ID")
     @GetMapping("/list")
     public Result<List<Dish>> listDishByCategoryId(@RequestParam Long categoryId) {
-        log.info("根据分类ID查询菜品：{}", categoryId);
+        log.info("Get dishes by category ID: {}", categoryId);
         List<Dish> dishes = dishService.getDishListByCategoryId(categoryId);
         return Result.success(dishes);
     }

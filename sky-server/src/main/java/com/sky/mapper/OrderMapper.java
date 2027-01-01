@@ -54,7 +54,6 @@ public interface OrderMapper {
     @Select("SELECT * FROM orders WHERE order_time <= NOW() - INTERVAL 15 MINUTE AND status = 1")
     List<Orders> findTimeoutOrders();
 
-    void updateOrderBatch(List<Orders> orders);
 
     @Select("SELECT * FROM orders WHERE order_time <= NOW() - INTERVAL 1 HOUR AND status = 4")
     List<Orders> existsOrdersWithStatus();

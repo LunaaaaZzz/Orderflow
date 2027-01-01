@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController("userShopController")
 @Slf4j
-@Api(tags = "店铺相关接口")
+@Api(tags = "Shop APIs")
 @RequestMapping("/user/shop")
 public class ShopController {
 
@@ -20,7 +20,7 @@ public class ShopController {
     private ShopService shopService;
 
     @GetMapping("/status")
-    @ApiOperation("用户端获取营业状态")
+    @ApiOperation("Customer gets shop status")
     public Result<Integer> getShopStatus() {
         return Result.success(shopService.getShopStatus());
     }

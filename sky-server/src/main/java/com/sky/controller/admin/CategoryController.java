@@ -24,70 +24,70 @@ import java.util.List;
 @Slf4j
 @Validated
 @RequestMapping("/admin/category")
-@Api(tags = "分类管理")
+@Api(tags = "Category management")
 public class CategoryController {
 
     @Autowired
     private CategoryService categoryService;
 
     @GetMapping("/page")
-    @ApiOperation("分类分页查询")
+    @ApiOperation("Category page query")
     public Result<PageResult<Category>> getCategoryList(@Valid CategoryPageQueryDTO categoryPageQueryDTO) {
-        log.info("分类查询，参数为：{}", categoryPageQueryDTO);
+        log.info("Category query, params: {}", categoryPageQueryDTO);
         PageResult<Category> categoryPageResult = categoryService.getCategoryList(categoryPageQueryDTO);
         return Result.success(categoryPageResult);
     }
 
     @PostMapping
-    @ApiOperation("新增分类")
+    @ApiOperation("Add category")
     public Result<?> addCategory(@RequestBody @Validated(Add.class) CategoryDTO categoryDTO) {
-        log.info("新增分类，参数为：{}", categoryDTO);
+        log.info("Add category, params: {}", categoryDTO);
         boolean result = categoryService.addCategory(categoryDTO);
-        return result ? Result.success() : Result.error("新增失败");
+        return result ? Result.success() : Result.error("Add failed");
     }
 
     @PutMapping
-    @ApiOperation("修改分类")
+    @ApiOperation("Update category")
     public Result<?> updateCategory(@RequestBody @Validated(Update.class) CategoryDTO categoryDTO) {
-        log.info("修改分类，参数为：{}", categoryDTO);
+        log.info("Update category, params: {}", categoryDTO);
         boolean result = categoryService.updateCategory(categoryDTO);
-        return result ? Result.success() : Result.error("更新失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 
     @DeleteMapping
-    @ApiOperation("根据ID删除分类")
-    public Result<?> delCategory(@RequestParam @ApiParam(value = "分类ID", required = true) Long id) {
-        log.info("删除分类，参数为: {}", id);
+    @ApiOperation("Delete category by ID")
+    public Result<?> delCategory(@RequestParam @ApiParam(value = "Category ID", required = true) Long id) {
+        log.info("Delete category, params: {}", id);
         boolean result = categoryService.delCategory(id);
-        return result ? Result.success() : Result.error("删除失败");
+        return result ? Result.success() : Result.error("Delete failed");
     }
 
     @PostMapping("/status/{status}")
-    @ApiOperation("启用、禁用分类")
+    @ApiOperation("Enable or disable category")
     public Result<?> changeCategoryStatus(
             @PathVariable
-            @ApiParam(value = "分类状态", allowableValues = "0, 1", required = true)
-            @Range(max = 1L, message = "status错误")
+            @ApiParam(value = "Category status", allowableValues = "0, 1", required = true)
+            @Range(max = 1L, message = "status invalid")
             Integer status,
 
             @RequestParam
-            @ApiParam(value = "分类ID", required = true)
+            @ApiParam(value = "Category ID", required = true)
             Long id
     ) {
-        log.info("修改分类状态，状态为：{}，ID为：{}", status, id);
+        log.info("Update category status, status: {}, ID: {}", status, id);
         boolean result = categoryService.changeCategoryStatus(id, status);
-        return result ? Result.success() : Result.error("更新失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 
     @GetMapping("/list")
-    @ApiOperation("根据类型查询分类")
+    @ApiOperation("Query categories by type")
     public Result<List<Category>> listCategoryByType(
             @RequestParam
-            @ApiParam(value = "分类类型", allowableValues = "1, 2", required = true)
-            @Range(min = 1L, max = 2L, message = "分类类型错误")
+            @ApiParam(value = "Category type", allowableValues = "1, 2", required = true)
+            @Range(min = 1L, max = 2L, message = "Invalid category type")
             Integer type
     ) {
-        log.info("根据类型查询分类，参数：{}", type);
+        log.info("Query categories by type, params: {}", type);
         List<Category> categories = categoryService.listCategoryByType(type);
         return Result.success(categories);
     }

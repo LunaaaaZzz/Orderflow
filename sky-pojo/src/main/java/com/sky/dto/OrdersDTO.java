@@ -12,43 +12,43 @@ public class OrdersDTO implements Serializable {
 
     private Long id;
 
-    //订单号
+    //Order number
     private String number;
 
-    //订单状态 1待付款，2待派送，3已派送，4已完成，5已取消
+    //Order status: 1 pending payment, 2 awaiting delivery, 3 delivered, 4 completed, 5 cancelled
     private Integer status;
 
-    //下单用户id
+    //Ordering user id
     private Long userId;
 
-    //地址id
+    //Address id
     private Long addressBookId;
 
-    //下单时间
+    //Order time
     private LocalDateTime orderTime;
 
-    //结账时间
+    //Checkout time
     private LocalDateTime checkoutTime;
 
-    //支付方式 1微信，2支付宝
+    //Payment method: 1 WeChat, 2 Alipay
     private Integer payMethod;
 
-    //实收金额
+    //Amount received
     private BigDecimal amount;
 
-    //备注
+    //Remark
     private String remark;
 
-    //用户名
+    //Username
     private String userName;
 
-    //手机号
+    //Phone number
     private String phone;
 
-    //地址
+    //Address
     private String address;
 
-    //收货人
+    //Consignee
     private String consignee;
 
     private List<OrderDetail> orderDetails;

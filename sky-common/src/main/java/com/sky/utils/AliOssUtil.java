@@ -43,11 +43,11 @@ public class AliOssUtil {
         objectMetadata.setContentType(file.getContentType());
 
         try {
-            // 创建PutObject请求。
+            // Create the PutObject request.
             ossClient.putObject(aliOssProperties.getBucketName(), fileName, new ByteArrayInputStream(file.getBytes()), objectMetadata);
         } catch (Exception e) {
-            log.error("文件上传失败：", e);
-            throw new BusinessException("文件上传失败");
+            log.error("File upload failed: ", e);
+            throw new BusinessException("File upload failed");
         }
 //        } catch (OSSException oe) {
 //            System.out.println("Caught an OSSException, which means your request made it to OSS, "
@@ -67,7 +67,7 @@ public class AliOssUtil {
 //            }
 //        }
 
-        //文件访问路径规则 https://BucketName.Endpoint/ObjectName
+        //File access URL format https://BucketName.Endpoint/ObjectName
         StringBuilder stringBuilder = new StringBuilder("https://");
         stringBuilder
                 .append(aliOssProperties.getBucketName())
@@ -76,7 +76,7 @@ public class AliOssUtil {
                 .append("/")
                 .append(fileName);
 
-        log.info("文件上传到: {}", stringBuilder);
+        log.info("File uploaded to: {}", stringBuilder);
 
         return stringBuilder.toString();
     }
@@ -93,9 +93,9 @@ public class AliOssUtil {
         sb.append("/");
         try {
             ossClient.deleteObject(aliOssProperties.getBucketName(), filepath.split(sb.toString())[1]);
-            log.info("oss文件删除成功，文件路径：{}", filepath);
+            log.info("oss File deleted, path: {}", filepath);
         } catch (Exception e) {
-            log.error("异常信息：", e);
+            log.error("Error message: ", e);
         }
     }
 
@@ -111,14 +111,14 @@ public class AliOssUtil {
             List<String> keys = filepath.stream().map(s -> s.split(sb.toString())[1]).collect(Collectors.toList());
             ossClient.deleteObjects(new DeleteObjectsRequest(aliOssProperties.getBucketName()).withKeys(keys).withQuiet(true));
             for (String s : filepath) {
-                log.info("oss文件删除成功，地址为：{}", s);
+                log.info("oss File deleted, URL: {}", s);
             }
         } catch (Exception e) {
-            log.error("异常信息：", e);
+            log.error("Error message: ", e);
         }
     }
 
-    // 在对象销毁前关闭客户端连接
+    // Close the client before the object is destroyed
     @PreDestroy
     private void closeOSSClient() {
         ossClient.shutdown();

@@ -15,82 +15,82 @@ import javax.validation.constraints.Pattern;
 import java.io.Serializable;
 
 /**
- * 地址簿
+ * Address book
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@ApiModel("收货地址")
+@ApiModel("Delivery address")
 public class AddressBook implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("收货地址ID")
-    @NotNull(groups = Update.class, message = "地址ID不能为空")
+    @ApiModelProperty("Delivery address ID")
+    @NotNull(groups = Update.class, message = "Address ID is required")
     private Long id;
 
-    //用户id
-    @ApiModelProperty(value = "用户ID", hidden = true)
+    //User id
+    @ApiModelProperty(value = "User ID", hidden = true)
     private Long userId;
 
-    //收货人
-    @ApiModelProperty(value = "收货人姓名", required = true)
-    @NotBlank(message = "收货人姓名不能为空")
+    //Consignee
+    @ApiModelProperty(value = "Consignee name", required = true)
+    @NotBlank(message = "Consignee name is required")
     private String consignee;
 
-    //手机号
-    @ApiModelProperty(value = "手机号", required = true)
-    @NotBlank(message = "手机号不能为空")
+    //Phone number
+    @ApiModelProperty(value = "Phone number", required = true)
+    @NotBlank(message = "Phone number is required")
     private String phone;
 
-    //性别 0 女 1 男
-    @ApiModelProperty(value = "性别", required = true)
-    @Pattern(regexp = "[0-1]", message = "性别不合法")
+    //Gender: 0 female, 1 male
+    @ApiModelProperty(value = "Gender", required = true)
+    @Pattern(regexp = "[0-1]", message = "Invalid gender")
     private String sex = "1";
 
-    //省级区划编号
-    @ApiModelProperty(value = "省编号", required = true)
-    @NotBlank(message = "provinceCode不能为空")
+    //Province code
+    @ApiModelProperty(value = "Province code", required = true)
+    @NotBlank(message = "provinceCode is required")
     private String provinceCode;
 
-    //省级名称
-    @ApiModelProperty(value = "省级名称", required = true)
-    @NotBlank(message = "省级名称不能为空")
+    //Province name
+    @ApiModelProperty(value = "Province name", required = true)
+    @NotBlank(message = "Province name is required")
     private String provinceName;
 
-    //市级区划编号
-    @ApiModelProperty(value = "市编号", required = true)
-    @NotBlank(message = "cityCode不能为空")
+    //City code
+    @ApiModelProperty(value = "City code", required = true)
+    @NotBlank(message = "cityCode is required")
     private String cityCode;
 
-    //市级名称
-    @ApiModelProperty(value = "市级名称", required = true)
-    @NotBlank(message = "市级名称不能为空")
+    //City name
+    @ApiModelProperty(value = "City name", required = true)
+    @NotBlank(message = "City name is required")
     private String cityName;
 
-    //区级区划编号
-    @ApiModelProperty(value = "区编号", required = true)
-    @NotBlank(message = "districtCode不能为空")
+    //District code
+    @ApiModelProperty(value = "District code", required = true)
+    @NotBlank(message = "districtCode is required")
     private String districtCode;
 
-    //区级名称
-    @ApiModelProperty(value = "区级名称", required = true)
-    @NotBlank(message = "区级名称不能为空")
+    //District name
+    @ApiModelProperty(value = "District name", required = true)
+    @NotBlank(message = "District name is required")
     private String districtName;
 
-    //详细地址
-    @ApiModelProperty(value = "详细地址", required = true)
-    @NotBlank(message = "详细地址不能为空")
+    //Detailed address
+    @ApiModelProperty(value = "Detailed address", required = true)
+    @NotBlank(message = "Detailed address is required")
     private String detail;
 
-    //标签
-    @ApiModelProperty("地址标签")
+    //Label
+    @ApiModelProperty("Address label")
     private String label;
 
-    //是否默认 0否 1是
-    @ApiModelProperty(value = "是否为默认地址", required = true)
-    @Range(max = 1L, message = "isDefault不合法")
+    //Default: 0 no, 1 yes
+    @ApiModelProperty(value = "Whether this is the default address", required = true)
+    @Range(max = 1L, message = "isDefault is invalid")
     private Integer isDefault = 0;
 
     public String detailedAddress() {

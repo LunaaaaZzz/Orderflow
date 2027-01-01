@@ -17,7 +17,7 @@ import java.util.List;
 @Mapper
 public interface DishMapper {
 
-    // 根据分类ID查找菜品
+    // Get dishes by category ID
     @Select("select count(1) from dish where category_id = #{id}")
     int getCountByCategoryId(Long id);
 
@@ -38,7 +38,7 @@ public interface DishMapper {
 
     DishVO getDishVOById(Long id);
 
-    @Select("select * from dish where id = #{id} and status = 1")
+    @Select("select * from dish where id = #{id}")
     Dish getDishById(Long id);
 
     @AutoSet(OperationType.UPDATE)

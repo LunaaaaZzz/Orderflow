@@ -40,7 +40,7 @@ public class AddressServiceImpl implements AddressService {
         AddressBook addressBook = getAddressById(id);
         AddressBook defaultAddress = getDefaultAddress();
         if (defaultAddress != null && !defaultAddress.getId().equals(id)) {
-            // 如果本来就存在默认地址，那么就要修改原来默认地址的默认状态
+            // If a default address already exists, unset its default flag
             defaultAddress.setIsDefault(0);
             updateAddress(defaultAddress);
         }
@@ -53,7 +53,7 @@ public class AddressServiceImpl implements AddressService {
         Long userId = BaseContext.getCurrentId();
         AddressBook addressBook = addressMapper.getAddressById(userId, id);
         if (addressBook == null) {
-            throw new BusinessException("地址不存在");
+            throw new BusinessException("Address does not exist");
         }
         return addressBook;
     }

@@ -11,31 +11,31 @@ import org.springframework.stereotype.Service;
 public class CanceledState implements IOrderState<OrderStatus, OrderEvent> {
     @Override
     public void pay(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已取消，不要重复付款！");
+        throw new OrderBusinessException("Order has been cancelled, do not pay again!");
     }
 
     @Override
     public void userCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已取消，不要重复取消！");
+        throw new OrderBusinessException("Order has been cancelled, do not cancel again!");
     }
 
     @Override
     public void confirmOrder(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已取消，不要重复接单！");
+        throw new OrderBusinessException("Order has been cancelled, cannot accept it!");
     }
 
     @Override
     public void adminCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine, String cancelReason) {
-        throw new OrderBusinessException("订单已取消，不要重复操作！");
+        throw new OrderBusinessException("Order has been cancelled, operation not allowed!");
     }
 
     @Override
     public void delivery(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已取消，不要重复操作！");
+        throw new OrderBusinessException("Order has been cancelled, operation not allowed!");
     }
 
     @Override
     public void complete(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已取消，不要重复操作！");
+        throw new OrderBusinessException("Order has been cancelled, operation not allowed!");
     }
 }

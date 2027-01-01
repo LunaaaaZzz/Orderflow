@@ -38,9 +38,9 @@ public class ReportServiceImpl implements ReportService {
         end = dateRange.getEnd();
 
         List<TurnoverDate> turnoverDates = orderMapper.getTurnoverList(begin, end);
-        // 构建TurnoverReportVO中的dateList字符串
+        // Build the dateList string of TurnoverReportVO
         StringJoiner dateList = new StringJoiner(",");
-        // 构建TurnoverReportVO中的turnoverList字符串
+        // Build the turnoverList string of TurnoverReportVO
         StringJoiner turnoverList = new StringJoiner(",");
 
         for (TurnoverDate turnover : turnoverDates) {
@@ -98,9 +98,11 @@ public class ReportServiceImpl implements ReportService {
             orderCountList.add(orderDate.dailyNewOrders.toString());
             validOrderCountList.add(orderDate.dailyEffectiveNewOrders.toString());
         }
-        // 保留4位小数，四舍五入
-        // 使用BigDecimal计算避免出现精度丢失的情况
-        BigDecimal orderCompletionRate = validOrderCount.divide(totalOrderCount, 4, RoundingMode.HALF_UP);
+        // Keep 4 decimal places, round half up
+        // Use BigDecimal to avoid losing precision
+        BigDecimal orderCompletionRate = totalOrderCount.signum() == 0
+                ? BigDecimal.ZERO
+                : validOrderCount.divide(totalOrderCount, 4, RoundingMode.HALF_UP);
         return OrderReportVO.builder()
                 .dateList(dateList.toString())
                 .totalOrderCount(totalOrderCount.intValue())
@@ -120,16 +122,16 @@ public class ReportServiceImpl implements ReportService {
         StringJoiner nameList = new StringJoiner(",");
         StringJoiner numberList = new StringJoiner(",");
 
-        // 获取菜品前10
+        // Get the top 10
         List<SalesTop10> salesTop10DishList = orderMapper.getSaleDishTop10(begin, end);
         List<SalesTop10> salesTop10SetMealList = orderMapper.getSaleSetMealTop10(begin, end);
 
         Map<String, Integer> map = new HashMap<>();
         salesTop10DishList.forEach(item -> {
-            map.put(item.name, item.count);
+            map.merge(item.name, item.count, Integer::sum);
         });
         salesTop10SetMealList.forEach(item -> {
-            map.put(item.name, item.count);
+            map.merge(item.name, item.count, Integer::sum);
         });
         List<Map.Entry<String, Integer>> sorted10 = new ArrayList<>(map.entrySet());
         sorted10.sort((o1, o2) -> o2.getValue() - o1.getValue());
@@ -155,57 +157,59 @@ public class ReportServiceImpl implements ReportService {
         LocalDate end = LocalDate.now().minusDays(1);
         BusinessDataVO businessData = orderMapper.getBusinessData(begin, end);
 
-        @Cleanup InputStream in = this.getClass().getClassLoader().getResourceAsStream("template/运营数据报表模板.xlsx");
+        @Cleanup InputStream in = this.getClass().getClassLoader().getResourceAsStream("template/business-data-report-template.xlsx");
         if (in == null) {
-            throw new BusinessException("模版文件不存在");
+            throw new BusinessException("Template file does not exist");
         }
         @Cleanup XSSFWorkbook workbook = new XSSFWorkbook(in);
         XSSFSheet sheet = workbook.getSheet("Sheet1");
-        sheet.getRow(1).getCell(1).setCellValue("时间" + begin + "~" + end);
+        sheet.getRow(1).getCell(1).setCellValue("Period: " + begin + "~" + end);
         sheet.getRow(3).getCell(2).setCellValue(businessData.getTurnover());
         sheet.getRow(3).getCell(4).setCellValue(businessData.getOrderCompletionRate());
         sheet.getRow(3).getCell(6).setCellValue(businessData.getNewUsers());
         sheet.getRow(4).getCell(2).setCellValue(businessData.getValidOrderCount());
         sheet.getRow(4).getCell(4).setCellValue(businessData.getUnitPrice());
 
-        // 获取每天的BusinessDataVO
+        // Get the daily BusinessDataVO
         List<BusinessDataVO> businessDataVOList = orderMapper.getBusinessDataList(begin, end);
         for (int i = 0; i < businessDataVOList.size(); i++) {
-            // 设置日期
+            // Set date
             sheet.getRow(7 + i).getCell(1).setCellValue(begin.plusDays(i).toString());
-            // 设置营业额
+            // Set turnover
             sheet.getRow(7 + i).getCell(2).setCellValue(businessDataVOList.get(i).getTurnover());
-            // 设置有效订单
+            // Set valid orders
             sheet.getRow(7 + i).getCell(3).setCellValue(businessDataVOList.get(i).getValidOrderCount());
-            // 设置订单完成率
+            // Set order completion rate
             sheet.getRow(7 + i).getCell(4).setCellValue(businessDataVOList.get(i).getOrderCompletionRate());
-            // 设置平均客单价
+            // Set average order value
             sheet.getRow(7 + i).getCell(5).setCellValue(businessDataVOList.get(i).getUnitPrice());
-            // 设置新增用户数
+            // Set new users
             sheet.getRow(7 + i).getCell(6).setCellValue(businessDataVOList.get(i).getNewUsers());
         }
 
+        httpServletResponse.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        httpServletResponse.setHeader("Content-Disposition", "attachment; filename=" + java.net.URLEncoder.encode("business-data-report.xlsx", "UTF-8"));
         @Cleanup ServletOutputStream outputStream = httpServletResponse.getOutputStream();
         workbook.write(outputStream);
     }
 
     private DateRange checkDate(LocalDate begin, LocalDate end) {
         if (begin == null && end == null) {
-            throw new BusinessException("范围过大，请限定时间范围");
+            throw new BusinessException("Range too large, please limit the time range");
         }
         if (begin == null) {
-            // 如果开始日期为空，默认按照end逆推30天
+            // If the begin date is empty, default to 30 days before end
             begin = end.minusDays(29);
         }
         if (end == null) {
-            // 如果开始日期为空，默认按照begin顺推30天
+            // If the end date is empty, default to 30 days after begin
             end = begin.plusDays(29);
         }
         if (begin.isAfter(end)) {
-            throw new BusinessException("时间选择错误");
+            throw new BusinessException("Invalid time range");
         }
         if (ChronoUnit.DAYS.between(begin, end) > 30) {
-            throw new BusinessException("时间超出30天，暂不支持查询");
+            throw new BusinessException("Range exceeds 30 days, not supported");
         }
         return new DateRange(begin, end);
     }

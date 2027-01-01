@@ -33,17 +33,17 @@ public class JwtTokenUserInterceptor implements HandlerInterceptor {
         String authentication = request.getHeader(jwtProperties.getUserTokenName());
 
         try {
-            log.info("jwt校验:{}", authentication);
+            log.info("Validate jwt: {}", authentication);
             Claims claims = JwtUtil.parseJWT(jwtProperties.getUserSecretKey(), authentication);
             Long userId = claims.get("userId", Long.class);
             String openid = claims.get("openid", String.class);
-            log.info("当前小程序用户ID：{}, openid: {}", userId, openid);
+            log.info("Current mini-program user ID: {}, openid: {}", userId, openid);
             BaseContext.setCurrentId(userId);
             return true;
         } catch (ExpiredJwtException e) {
-            throw new BusinessException("token已过期");
+            throw new BusinessException("token has expired");
         } catch (Exception e){
-            throw new BusinessException("token不合法");
+            throw new BusinessException("token is invalid");
         }
     }
 

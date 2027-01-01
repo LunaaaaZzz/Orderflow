@@ -21,7 +21,7 @@ import java.time.LocalDate;
 
 @RestController
 @Slf4j
-@Api(tags = "数据统计相关接口")
+@Api(tags = "Statistics APIs")
 @RequestMapping("/admin/report")
 @Validated
 public class ReportController {
@@ -30,61 +30,61 @@ public class ReportController {
     private ReportService reportService;
 
     @GetMapping("/turnoverStatistics")
-    @ApiOperation("营业额统计接口")
+    @ApiOperation("Turnover statistics API")
     public Result<TurnoverReportVO> turnoverStatistics(
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate begin,
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate end
     ) {
-        log.info("营业额数据统计: {}, {}", begin, end);
+        log.info("Turnover statistics: {}, {}", begin, end);
         TurnoverReportVO turnoverReportVO = reportService.getTurnoverStatistics(begin, end);
         return Result.success(turnoverReportVO);
     }
 
     @GetMapping("/userStatistics")
-    @ApiOperation("用户统计接口")
+    @ApiOperation("User statistics API")
     public Result<UserReportVO> userStatistics(
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate begin,
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate end
     ) {
-        log.info("用户数据统计: {}, {}", begin, end);
+        log.info("User statistics: {}, {}", begin, end);
         UserReportVO userReportVO = reportService.getUserStatistics(begin, end);
         return Result.success(userReportVO);
     }
 
     @GetMapping("/ordersStatistics")
-    @ApiOperation("订单统计接口")
+    @ApiOperation("Order statistics API")
     public Result<OrderReportVO> ordersStatistics(
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate begin,
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate end
     ) {
-        log.info("订单数据统计: {}, {}", begin, end);
+        log.info("Order statistics: {}, {}", begin, end);
         OrderReportVO orderReportVO = reportService.getOrdersStatistics(begin, end);
         return Result.success(orderReportVO);
     }
 
     @GetMapping("/top10")
-    @ApiOperation("查询销量排名前10接口")
+    @ApiOperation("Top 10 sales API")
     public Result<SalesTop10ReportVO> salesTop10(
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate begin,
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate end
     ) {
-        log.info("查询销量排名前10: {}, {}", begin, end);
+        log.info("Top 10: {}, {}", begin, end);
         SalesTop10ReportVO salesTop10ReportVO = reportService.getSalesTop10(begin, end);
         return Result.success(salesTop10ReportVO);
     }
 
     @GetMapping("/export")
-    @ApiOperation("导出excel报表接口")
-    public Result<?> exportExcel(HttpServletResponse httpServletResponse) {
+    @ApiOperation("Export Excel report API")
+    public void exportExcel(HttpServletResponse httpServletResponse) {
+        // Writes the file directly to the response stream; must not return JSON, or the downloaded file would be corrupted
         reportService.exportExcel(httpServletResponse);
-        return Result.success();
     }
 }

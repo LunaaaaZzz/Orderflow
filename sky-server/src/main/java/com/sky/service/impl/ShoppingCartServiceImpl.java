@@ -1,5 +1,6 @@
 package com.sky.service.impl;
 
+import com.sky.constant.StatusConstant;
 import com.sky.context.BaseContext;
 import com.sky.dto.ShoppingCartDTO;
 import com.sky.entity.Dish;
@@ -36,17 +37,17 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         Long dishId = shoppingCartDTO.getDishId();
         Long setmealId = shoppingCartDTO.getSetmealId();
         if (cartItem != null) {
-            // 如果找到的购物车数据不为空，那么直接在原有数量上+1
+            // If the cart item exists, increase its quantity by+1
             cartItem.setNumber(cartItem.getNumber() + 1);
             int affectRow = shoppingCartMapper.updateCartItem(cartItem);
             return affectRow > 0;
         }
-        // 如果找不到购物车数据，说明是第一次添加到购物车
+        // If the cart item is not found, this is the first time it is added
         if (dishId != null) {
-            // 说明添加菜品到购物车中
+            // Adding a dish to the cart
             Dish dish = dishMapper.getDishById(dishId);
-            if (dish == null) {
-                throw new BusinessException("菜品id不存在：" + dishId);
+            if (dish == null || !StatusConstant.ENABLE.equals(dish.getStatus())) {
+                throw new BusinessException("Dish does not exist or is discontinued: " + dishId);
             }
             cartItem = ShoppingCart.builder()
                     .dishId(dish.getId())
@@ -56,10 +57,10 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
                     .amount(dish.getPrice())
                     .build();
         }else {
-            // 说明添加套餐到购物车中
+            // Adding a set meal to the cart
             SetmealVO setmealVO = setMealMapper.getSetMealById(setmealId);
-            if (setmealVO == null) {
-                throw new BusinessException("套餐ID不存在：" + setmealId);
+            if (setmealVO == null || !StatusConstant.ENABLE.equals(setmealVO.getStatus())) {
+                throw new BusinessException("Set meal does not exist or is discontinued: " + setmealId);
             }
             cartItem = ShoppingCart.builder()
                     .setmealId(setmealVO.getId())
@@ -92,19 +93,19 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         Long currentId = BaseContext.getCurrentId();
         ShoppingCart cartItem = getShoppingCartItem(currentId, shoppingCartDTO);
         if (cartItem == null) {
-            // 购物车没有找到对应的商品数据
+            // Item not found in the shopping cart
             if (shoppingCartDTO.getDishId() != null) {
-                throw new BusinessException("没有找到对应的菜品ID：" + shoppingCartDTO.getDishId());
+                throw new BusinessException("Dish ID not found: " + shoppingCartDTO.getDishId());
             }
-            throw new BusinessException("没有找到对应的套餐ID：" + shoppingCartDTO.getSetmealId());
+            throw new BusinessException("Set meal ID not found: " + shoppingCartDTO.getSetmealId());
         }
         Integer number = cartItem.getNumber();
         int affectRow;
         if (number == 1) {
-            // 如果只剩下1个，那么直接删除对应的购物车数据
+            // If only 1 is left, delete the cart item
             affectRow = shoppingCartMapper.deleteCartItem(cartItem.getId());
         }else {
-            // 更新商品数量
+            // Update item quantity
             cartItem.setNumber(cartItem.getNumber() - 1);
             affectRow = shoppingCartMapper.updateCartItem(cartItem);
         }
@@ -116,8 +117,8 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         Long dishId = shoppingCartDTO.getDishId();
         Long setmealId = shoppingCartDTO.getSetmealId();
         if ((dishId == null && setmealId == null) || (dishId != null && setmealId != null)) {
-            // 业务判断，两个id都为空时无法添加到购物车中
-            throw new BusinessException("参数错误，别乱搞~");
+            // Business check: cannot add to cart when both ids are empty
+            throw new BusinessException("Invalid parameters~");
         }
         return shoppingCartMapper.getShoppingCartItem(userId, shoppingCartDTO);
     }

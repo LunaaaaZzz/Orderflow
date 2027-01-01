@@ -42,9 +42,9 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public boolean changeCategoryStatus(Long id, Integer status) {
-        //查找id是否存在
+        //Check whether the id exists
         Category category = getCategoryById(id);
-        if (category == null) throw new BusinessException("分类ID不存在");
+        if (category == null) throw new BusinessException("Category ID does not exist");
 
         category.setStatus(status);
 //        category.setUpdateTime(LocalDateTime.now());
@@ -74,10 +74,10 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public boolean addCategory(CategoryDTO categoryDTO) {
-        // 分类名称要唯一
-        // 根据分类名称查找分类
+        // Category name must be unique
+        // Find category by name
         int count = getCategoryByName(categoryDTO.getName());
-        if (count > 0) throw new BusinessException("分类名称已存在，请重新输入");
+        if (count > 0) throw new BusinessException("Category name already exists, please enter another");
 
         Category category = new Category();
         BeanUtils.copyProperties(categoryDTO, category);
@@ -93,15 +93,15 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public boolean updateCategory(CategoryDTO categoryDTO) {
-        //查找id是否存在
+        //Check whether the id exists
         Category category = getCategoryById(categoryDTO.getId());
-        if (category == null) throw new BusinessException("分类ID不存在");
+        if (category == null) throw new BusinessException("Category ID does not exist");
 
-        // 检查dto中的分类名称和数据库中查出来的分类名称是否一致
-        // 如果一致就不需要处理，不一致则需要查询是否已经使用过
+        // Check whether the category name in the DTO matches the one in the database
+        // If it matches, nothing to do; otherwise check whether the name is already used
         if (!categoryDTO.getName().equals(category.getName())) {
             int count = getCategoryByName(categoryDTO.getName());
-            if (count > 0) throw new BusinessException("分类名称已存在，请重新输入");
+            if (count > 0) throw new BusinessException("Category name already exists, please enter another");
         }
 
         BeanUtils.copyProperties(categoryDTO, category);
@@ -114,15 +114,15 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public boolean delCategory(Long id) {
-        //查找id是否存在
+        //Check whether the id exists
         Category category = getCategoryById(id);
-        if (category == null) throw new BusinessException("分类ID不存在");
+        if (category == null) throw new BusinessException("Category ID does not exist");
 
-        //查询分类下是否存在菜品
+        //Check whether the category has dishes
         int dishCount = dishMapper.getCountByCategoryId(id);
         int setMealCount = setMealMapper.getCountByCategoryId(id);
         if (dishCount > 0 || setMealCount > 0) {
-            throw new DeletionNotAllowedException("删除失败，当前分类下存在套餐或菜品，请检查");
+            throw new DeletionNotAllowedException("Delete failed, this category still has set meals or dishes");
         }
 
         int affectRow = categoryMapper.delCategoryById(id);

@@ -14,52 +14,52 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
-@ApiModel("订单提交模型")
-@MultiFieldAssociationCheck(when = "tablewareStatus == 0", must = "tablewareNumber != null", message = "餐具数量不能为空", errorField = "tablewareNumber")
+@ApiModel("Order submission model")
+@MultiFieldAssociationCheck(when = "tablewareStatus == 0", must = "tablewareNumber != null", message = "Tableware count is required", errorField = "tablewareNumber")
 public class OrdersSubmitDTO implements Serializable {
 
-    //地址簿id
-    @ApiModelProperty(value = "地址ID", required = true)
-    @NotNull(message = "地址ID不能为空")
+    //Address book id
+    @ApiModelProperty(value = "Address ID", required = true)
+    @NotNull(message = "Address ID is required")
     private Long addressBookId;
 
-    //付款方式, 默认为1：微信支付
-    @ApiModelProperty(value = "支付方式", allowableValues = "1, 2", required = true)
-    @Range(min = 1L, max = 2L, message = "支付方式错误")
+    //Payment method, Default 1: WeChat Pay
+    @ApiModelProperty(value = "Payment method", allowableValues = "1, 2", required = true)
+    @Range(min = 1L, max = 2L, message = "Invalid payment method")
     private int payMethod = 1;
 
-    //备注
-    @ApiModelProperty("订单备注")
+    //Remark
+    @ApiModelProperty("Order remark")
     private String remark;
 
-    //预计送达时间
+    //Estimated delivery time
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-    @ApiModelProperty(value = "预计送达时间", required = true)
-    @NotNull(message = "预计送达时间不能为空")
+    @ApiModelProperty(value = "Estimated delivery time", required = true)
+    @NotNull(message = "Estimated delivery time is required")
     private LocalDateTime estimatedDeliveryTime;
 
-    //配送状态  1立即送出  0选择具体时间
-    @ApiModelProperty(value = "配送状态", allowableValues = "0, 1", required = true)
-    @Range(max = 1L, message = "配送状态不合法")
+    //Delivery status: 1 deliver now, 0 choose a specific time
+    @ApiModelProperty(value = "Delivery status", allowableValues = "0, 1", required = true)
+    @Range(max = 1L, message = "Invalid delivery status")
     private Integer deliveryStatus = 1;
 
-    //餐具数量
-    @ApiModelProperty(value = "餐具数量", required = true)
-    @Range(message = "餐具数量错误")
+    //Tableware count
+    @ApiModelProperty(value = "Tableware count", required = true)
+    @Range(message = "Invalid tableware count")
     private Integer tablewareNumber;
 
-    //餐具数量状态  1按餐量提供  0选择具体数量
-    @ApiModelProperty(value = "餐具数量状态", required = true)
-    @Range(max = 1L, message = "餐具数量状态不合法")
+    //Tableware status: 1 based on meal size, 0 choose a specific count
+    @ApiModelProperty(value = "Tableware status", required = true)
+    @Range(max = 1L, message = "Invalid tableware status")
     private Integer tablewareStatus = 1;
 
-    //打包费
-    @ApiModelProperty(value = "打包费", required = true)
-    @Range(max = Integer.MAX_VALUE, message = "打包费错误")
-    @NotNull(message = "打包费不能为空")
+    //Packaging fee
+    @ApiModelProperty(value = "Packaging fee", required = true)
+    @Range(max = Integer.MAX_VALUE, message = "Invalid packaging fee")
+    @NotNull(message = "Packaging fee is required")
     private Integer packAmount;
 
-    //总金额
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)  // 表示只进行序列化，不进行反序列化
+    //Total amount
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)  // Serialize only, do not deserialize
     private BigDecimal amount;
 }

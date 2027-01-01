@@ -23,22 +23,22 @@ public class ConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
 
     @Override
     public void pay(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已完成支付，不要重复付款");
+        throw new OrderBusinessException("Order has already been paid, do not pay again");
     }
 
     @Override
     public void userCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("请联系商家沟通取消订单");
+        throw new OrderBusinessException("Please contact the shop to cancel the order");
     }
 
     @Override
     public void confirmOrder(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已接单，不要重复接单");
+        throw new OrderBusinessException("Order has already been accepted");
     }
 
     @Override
     public void adminCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine, String cancelReason) {
-        // 商家的取消订单操作
+        // Admin cancel operation
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.ADMIN_CANCEL)
                 .setHeader("order", order).build();
         boolean accepted = stateMachine.sendEvent(event);
@@ -48,7 +48,7 @@ public class ConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
             order.setCancelReason(cancelReason);
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
@@ -60,12 +60,12 @@ public class ConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
         if (accepted) {
             order.setStatus(stateMachine.getState().getId().getState());
             orderMapper.update(order);
-            log.info("{}派送成功", order.getNumber());
+            log.info("{}Delivered successfully", order.getNumber());
         }
     }
 
     @Override
     public void complete(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单未派送，无法操作");
+        throw new OrderBusinessException("Order is not out for delivery, operation not allowed");
     }
 }

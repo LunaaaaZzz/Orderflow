@@ -20,9 +20,9 @@ public @interface File {
 
     Class<? extends Payload>[] payload() default {};
 
-    // 文件最大大小，单位MB
+    // Maximum file size, unit MB
     long maxSize() default 10L;
 
-    // 文件类型
+    // File types
     String[] allowFileTypes() default {};
 }

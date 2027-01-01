@@ -23,13 +23,13 @@ public class ToBeConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
 
     @Override
     public void pay(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已完成支付，不要重复付款");
+        throw new OrderBusinessException("Order has already been paid, do not pay again");
     }
 
     @Override
     public void userCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        // 待接单状态下取消订单
-        // 由于已经付款完成，所以取消订单需要修改订单状态和支付状态
+        // Cancel an order in the awaiting confirmation state
+        // The order is already paid, so cancelling must update both the order status and the payment status
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.USER_CANCEL)
                 .setHeader("order", order).build();
 
@@ -37,10 +37,10 @@ public class ToBeConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
         if (accepted) {
             order.setStatus(stateMachine.getState().getId().getState());
             order.setPayStatus(Orders.REFUND);
-            order.setCancelReason("用户取消");
+            order.setCancelReason("Cancelled by user");
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
@@ -52,13 +52,13 @@ public class ToBeConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
         if (accepted) {
             order.setStatus(stateMachine.getState().getId().getState());
             orderMapper.update(order);
-            log.info("{}已接单", order.getNumber());
+            log.info("{}Confirmed", order.getNumber());
         }
     }
 
     @Override
     public void adminCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine, String cancelReason) {
-        // 就是商家的拒单操作 等价于是取消
+        // This is the admin rejecting the order, which is equivalent to cancelling
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.ADMIN_CANCEL)
                 .setHeader("order", order).build();
         boolean accepted = stateMachine.sendEvent(event);
@@ -68,17 +68,17 @@ public class ToBeConfirmedState implements IOrderState<OrderStatus, OrderEvent>{
             order.setRejectionReason(cancelReason);
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
     @Override
     public void delivery(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单未接单，无法操作");
+        throw new OrderBusinessException("Order has not been accepted, operation not allowed");
     }
 
     @Override
     public void complete(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单未接单，无法操作");
+        throw new OrderBusinessException("Order has not been accepted, operation not allowed");
     }
 }

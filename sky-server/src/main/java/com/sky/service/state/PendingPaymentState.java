@@ -39,13 +39,13 @@ public class PendingPaymentState implements IOrderState<OrderStatus, OrderEvent>
             order.setPayStatus(Orders.PAID);
             order.setCheckoutTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}订单支付成功", order.getNumber());
+            log.info("{}Order paid successfully", order.getNumber());
 
-            // 发送WebSocket通知
+            // Send a WebSocket notification
             Map<String, Object> message = new HashMap<>();
             message.put("type", 1);
             message.put("orderId", order.getId());
-            message.put("content", "订单号: " + order.getNumber());
+            message.put("content", "Order number: " + order.getNumber());
 
             webSocketServer.sendToAllClient(JSON.toJSONString(message));
         }
@@ -53,29 +53,29 @@ public class PendingPaymentState implements IOrderState<OrderStatus, OrderEvent>
 
     @Override
     public void userCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        // 待付款状态下取消订单
-        // 直接修改订单状态为已取消即可
+        // Cancel an order in the pending payment state
+        // Just set the order status to cancelled
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.USER_CANCEL)
                 .setHeader("order", order).build();
 
         boolean accepted = stateMachine.sendEvent(event);
         if (accepted) {
             order.setStatus(stateMachine.getState().getId().getState());
-            order.setCancelReason("用户取消");
+            order.setCancelReason("Cancelled by user");
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
     @Override
     public void confirmOrder(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("用户未完成付款，接单失败");
+        throw new OrderBusinessException("The customer has not paid, cannot accept the order");
     }
 
     @Override
     public void adminCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine, String cancelReason) {
-        // 商家的取消订单操作
+        // Admin cancel operation
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.ADMIN_CANCEL)
                 .setHeader("order", order).build();
         boolean accepted = stateMachine.sendEvent(event);
@@ -84,17 +84,17 @@ public class PendingPaymentState implements IOrderState<OrderStatus, OrderEvent>
             order.setCancelReason(cancelReason);
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
     @Override
     public void delivery(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单未完成支付，无法操作");
+        throw new OrderBusinessException("Order has not been paid, operation not allowed");
     }
 
     @Override
     public void complete(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单未完成支付，不要重复操作");
+        throw new OrderBusinessException("Order has not been paid, operation not allowed");
     }
 }

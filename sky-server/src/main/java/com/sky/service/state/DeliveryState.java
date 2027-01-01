@@ -23,22 +23,22 @@ public class DeliveryState implements IOrderState<OrderStatus, OrderEvent> {
 
     @Override
     public void pay(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已完成支付，不要重复付款");
+        throw new OrderBusinessException("Order has already been paid, do not pay again");
     }
 
     @Override
     public void userCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("请联系商家沟通取消订单");
+        throw new OrderBusinessException("Please contact the shop to cancel the order");
     }
 
     @Override
     public void confirmOrder(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单派送中，不要重复接单");
+        throw new OrderBusinessException("Order is out for delivery, cannot accept it again");
     }
 
     @Override
     public void adminCancel(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine, String cancelReason) {
-        // 商家的取消订单操作
+        // Admin cancel operation
         Message<OrderEvent> event = MessageBuilder.withPayload(OrderEvent.ADMIN_CANCEL)
                 .setHeader("order", order).build();
         boolean accepted = stateMachine.sendEvent(event);
@@ -48,13 +48,13 @@ public class DeliveryState implements IOrderState<OrderStatus, OrderEvent> {
             order.setCancelReason(cancelReason);
             order.setCancelTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}取消成功", order.getNumber());
+            log.info("{}Cancelled successfully", order.getNumber());
         }
     }
 
     @Override
     public void delivery(Orders order, StateMachine<OrderStatus, OrderEvent> stateMachine) {
-        throw new OrderBusinessException("订单已经派送中，不要重复操作");
+        throw new OrderBusinessException("Order is already out for delivery, operation not allowed");
     }
 
     @Override
@@ -66,7 +66,7 @@ public class DeliveryState implements IOrderState<OrderStatus, OrderEvent> {
             order.setStatus(stateMachine.getState().getId().getState());
             order.setDeliveryTime(LocalDateTime.now());
             orderMapper.update(order);
-            log.info("{}已完成", order.getNumber());
+            log.info("{}Completed", order.getNumber());
         }
     }
 }

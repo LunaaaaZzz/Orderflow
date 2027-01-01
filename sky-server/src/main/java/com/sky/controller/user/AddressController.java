@@ -18,7 +18,7 @@ import java.util.List;
 
 @RestController
 @Slf4j
-@Api(tags = "收货地址相关接口")
+@Api(tags = "Address book APIs")
 @Validated
 @RequestMapping("/user/addressBook")
 public class AddressController {
@@ -27,58 +27,58 @@ public class AddressController {
     private AddressService addressService;
 
     @PostMapping
-    @ApiOperation("新增收货地址")
+    @ApiOperation("Add address")
     public Result<?> saveAddress(@RequestBody @Validated(Add.class) AddressBook addressBook) {
-        log.info("新增收货地址：{}", addressBook);
+        log.info("Add address: {}", addressBook);
         boolean result = addressService.saveAddress(addressBook);
-        return result ? Result.success() : Result.error("添加失败");
+        return result ? Result.success() : Result.error("Add failed");
     }
 
     @GetMapping("/list")
-    @ApiOperation("获取当前用户所有收货地址")
+    @ApiOperation("Get all addresses of the current user")
     public Result<List<AddressBook>> getAllAddress() {
-        log.info("查询当前用户所有收货地址，当前用户ID：{}", BaseContext.getCurrentId());
+        log.info("Get all addresses of the current user, user ID: {}", BaseContext.getCurrentId());
         List<AddressBook> addresses = addressService.getAllAddress();
         return Result.success(addresses);
     }
 
     @GetMapping("/default")
-    @ApiOperation("查询默认地址")
+    @ApiOperation("Get default address")
     public Result<AddressBook> getDefaultAddress() {
-        log.info("查询当前用户的默认收货地址, 当前用户ID：{}", BaseContext.getCurrentId());
+        log.info("Get the default address of the current user, Current user ID: {}", BaseContext.getCurrentId());
         AddressBook defaultAddress = addressService.getDefaultAddress();
         return Result.success(defaultAddress);
     }
 
     @PutMapping("/default")
-    @ApiOperation("设置为默认地址")
+    @ApiOperation("Set as default address")
     public Result<?> setDefaultAddress(@RequestBody AddressBook addressBook) {
-        log.info("设置默认地址，地址ID：{}", addressBook.getId());
+        log.info("Set default address, address ID: {}", addressBook.getId());
         boolean result = addressService.setDefaultAddress(addressBook.getId());
-        return result ? Result.success() : Result.error("设置失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 
     @GetMapping("/{id}")
-    @ApiOperation("根据ID查询收货地址")
-    public Result<AddressBook> getAddressById(@PathVariable @ApiParam(value = "地址ID", required = true) Long id) {
-        log.info("根据ID查询地址，ID为：{}", id);
+    @ApiOperation("Get address by ID")
+    public Result<AddressBook> getAddressById(@PathVariable @ApiParam(value = "Address ID", required = true) Long id) {
+        log.info("Get address by ID, ID: {}", id);
         AddressBook addressBook = addressService.getAddressById(id);
         return Result.success(addressBook);
     }
 
     @DeleteMapping
-    @ApiOperation("根据ID删除收货地址")
-    public Result<?> deleteAddressById(@RequestParam @ApiParam(value = "地址ID", required = true) Long id) {
-        log.info("根据ID删除地址，ID为：{}", id);
+    @ApiOperation("Delete address by ID")
+    public Result<?> deleteAddressById(@RequestParam @ApiParam(value = "Address ID", required = true) Long id) {
+        log.info("Delete address by ID, ID: {}", id);
         boolean result = addressService.deleteAddressById(id);
-        return result ? Result.success() : Result.error("删除失败");
+        return result ? Result.success() : Result.error("Delete failed");
     }
 
     @PutMapping
-    @ApiOperation("修改收货地址")
+    @ApiOperation("Update address")
     public Result<?> updateAddress(@RequestBody @Validated(Update.class) AddressBook addressBook) {
-        log.info("修改收货地址：{}", addressBook);
+        log.info("Update address: {}", addressBook);
         boolean result = addressService.updateAddress(addressBook);
-        return result ? Result.success() : Result.error("修改失败");
+        return result ? Result.success() : Result.error("Update failed");
     }
 }

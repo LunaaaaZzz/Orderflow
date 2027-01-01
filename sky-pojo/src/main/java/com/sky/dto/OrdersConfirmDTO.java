@@ -9,10 +9,10 @@ import java.io.Serializable;
 @Data
 public class OrdersConfirmDTO implements Serializable {
 
-    @ApiModelProperty("订单ID")
-    @NotNull(message = "订单ID不能为空")
+    @ApiModelProperty("Order ID")
+    @NotNull(message = "Order ID is required")
     private Long id;
-    //订单状态 1待付款 2待接单 3 已接单 4 派送中 5 已完成 6 已取消 7 退款
+    //Order status: 1 pending payment, 2 awaiting confirmation, 3 confirmed, 4 out for delivery, 5 completed, 6 cancelled, 7 refunded
     private Integer status;
 
 }

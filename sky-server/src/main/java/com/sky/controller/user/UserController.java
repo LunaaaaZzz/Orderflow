@@ -17,7 +17,7 @@ import javax.validation.Valid;
 
 @RestController
 @Slf4j
-@Api(tags = "小程序用户相关接口")
+@Api(tags = "Mini-program user APIs")
 @RequestMapping("/user/user")
 public class UserController {
 
@@ -25,9 +25,9 @@ public class UserController {
     private UserService userService;
 
     @PostMapping("/login")
-    @ApiOperation("微信用户登录")
+    @ApiOperation("WeChat user login")
     public Result<UserLoginVO> login(@RequestBody @Valid UserLoginDTO userLoginDTO) {
-        log.info("微信用户登录：{}", userLoginDTO.getCode());
+        log.info("WeChat user login: {}", userLoginDTO.getCode());
         UserLoginVO userLoginVO = userService.login(userLoginDTO.getCode());
         return Result.success(userLoginVO);
     }

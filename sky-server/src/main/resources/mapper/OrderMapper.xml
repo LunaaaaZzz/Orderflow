@@ -39,9 +39,9 @@
         <id column="id" property="id"/>
         <result column="order_number" property="number"/>
         <result column="real_amount" property="amount"/>
-        <collection property="orderDetailList" column="" ofType="com.sky.entity.OrderDetail" autoMapping="true">
-            <id column="order_detail_id" property="id"/>
-        </collection>
+        <!-- Load details with a nested select instead of a join: a join makes PageHelper paginate by detail rows, giving wrong per-page order counts and totals -->
+        <collection property="orderDetailList" column="id" ofType="com.sky.entity.OrderDetail"
+                    select="com.sky.mapper.OrderDetailMapper.getOrderDetailByOrderId"/>
     </resultMap>
 
     <select id="getHistoryOrders" resultMap="OrderVOMap">
@@ -68,61 +68,18 @@
                o.delivery_time,
                o.pack_amount,
                o.tableware_number,
-               o.tableware_status,
-               od.id as order_detail_id,
-               od.name,
-               od.image,
-               od.order_id,
-               od.dish_id,
-               od.setmeal_id,
-               od.dish_flavor,
-               od.number,
-               od.amount
+               o.tableware_status
         from orders o
-                 join order_detail od on o.id = od.order_id
         <where>
             <if test="userId != null">and o.user_id = #{userId}</if>
             <if test="status != null">and o.status = #{status}</if>
-            <if test="number != null">and o.number = #{number}</if>
-            <if test="phone != null">and o.phone = #{phone}</if>
+            <if test="number != null and number != ''">and o.number like concat('%', #{number}, '%')</if>
+            <if test="phone != null and phone != ''">and o.phone like concat('%', #{phone}, '%')</if>
             <if test="beginTime != null">and o.order_time &gt;= #{beginTime}</if>
             <if test="endTime != null">and o.order_time &lt;= #{endTime}</if>
         </where>
         order by o.order_time desc
     </select>
-
-    <update id="updateOrderBatch">
-        <foreach collection="orders" item="order" separator=";">
-            update orders
-            <set>
-                <if test="order.cancelReason != null">
-                    cancel_reason=#{order.cancelReason},
-                </if>
-                <if test="order.rejectionReason != null">
-                    rejection_reason=#{order.rejectionReason},
-                </if>
-                <if test="order.cancelTime != null">
-                    cancel_time=#{order.cancelTime},
-                </if>
-                <if test="order.payStatus != null">
-                    pay_status=#{order.payStatus},
-                </if>
-                <if test="order.payMethod != null">
-                    pay_method=#{order.payMethod},
-                </if>
-                <if test="order.checkoutTime != null">
-                    checkout_time=#{order.checkoutTime},
-                </if>
-                <if test="order.status != null">
-                    status = #{order.status},
-                </if>
-                <if test="order.deliveryTime != null">
-                    delivery_time = #{order.deliveryTime}
-                </if>
-            </set>
-            where id = #{order.id}
-        </foreach>
-    </update>
 
 
     <select id="getTurnoverList" resultType="com.sky.service.impl.ReportServiceImpl$TurnoverDate">
@@ -175,7 +132,7 @@
         from orders o
         join order_detail od on o.id = od.order_id
         join dish d on od.dish_id = d.id
-        where DATE(o.order_time) &gt;= #{begin} and DATE(o.order_time) &lt; #{end} and o.status = 5
+        where DATE(o.order_time) &gt;= #{begin} and DATE(o.order_time) &lt;= #{end} and o.status = 5
         group by d.id, d.name
         order by count desc limit 10
     </select>
@@ -187,7 +144,7 @@
         from orders o
         join order_detail od on o.id = od.order_id
         join setmeal s on od.setmeal_id = s.id
-        where DATE(o.order_time) &gt;= #{begin} and DATE(o.order_time) &lt; #{end} and o.status = 5 and od.setmeal_id is not null
+        where DATE(o.order_time) &gt;= #{begin} and DATE(o.order_time) &lt;= #{end} and o.status = 5 and od.setmeal_id is not null
         group by s.id, s.name
         order by count desc limit 10
     </select>

@@ -1,7 +1,7 @@
 package com.sky.exception;
 
 /**
- * 密码错误异常
+ * Incorrect password exception
  */
 public class PasswordErrorException extends BaseException {
 

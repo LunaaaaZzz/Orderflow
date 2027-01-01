@@ -5,12 +5,12 @@ import java.io.Serializable;
 
 @Data
 public class OrderStatisticsVO implements Serializable {
-    //待接单数量
+    //Awaiting confirmation
     private Integer toBeConfirmed;
 
-    //待派送数量
+    //Awaiting delivery
     private Integer confirmed;
 
-    //派送中数量
+    //Out for delivery
     private Integer deliveryInProgress;
 }

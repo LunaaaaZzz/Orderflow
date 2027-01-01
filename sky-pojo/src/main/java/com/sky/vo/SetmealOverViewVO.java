@@ -8,16 +8,16 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * 套餐总览
+ * Set meal overview
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class SetmealOverViewVO implements Serializable {
-    // 已启售数量
+    // On sale
     private Integer sold;
 
-    // 已停售数量
+    // Discontinued
     private Integer discontinued;
 }

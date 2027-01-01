@@ -29,7 +29,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private EmployeeMapper employeeMapper;
 
     /**
-     * 员工登录
+     * Employee login
      *
      * @param employeeLoginDTO
      * @return
@@ -38,37 +38,37 @@ public class EmployeeServiceImpl implements EmployeeService {
         String username = employeeLoginDTO.getUsername();
         String password = DigestUtils.md5DigestAsHex(employeeLoginDTO.getPassword().getBytes());
 
-        //1、根据用户名查询数据库中的数据
+        //1. Query the employee by username
         Employee employee = employeeMapper.getByUsername(username);
 
-        //2、处理各种异常情况（用户名不存在、密码不对、账号被锁定）
+        //2. Handle error cases (username not found, wrong password, account locked)
         if (employee == null) {
-            //账号不存在
+            //Account does not exist
             throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
 
-        //密码比对
+        //Compare passwords
         if (!password.equals(employee.getPassword())) {
-            //密码错误
+            //Incorrect password
             throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
         }
 
         if (Objects.equals(employee.getStatus(), StatusConstant.DISABLE)) {
-            //账号被锁定
+            //Account is locked
             throw new AccountLockedException(MessageConstant.ACCOUNT_LOCKED);
         }
 
-        //3、返回实体对象
+        //3. Return the entity
         return employee;
     }
 
     @Override
     public boolean save(EmployeeDTO employeeDTO) {
 
-        // 寻找当前的要添加的用户名是否已被占用
+        // Check whether the username to add is already taken
         Employee em = employeeMapper.getByUsername(employeeDTO.getUsername());
         if (em != null) {
-            throw new BusinessException(employeeDTO.getUsername() + "用户名已被注册");
+            throw new BusinessException(employeeDTO.getUsername() + "Username is already registered");
         }
 
         Employee employee = new Employee();
@@ -78,11 +78,11 @@ public class EmployeeServiceImpl implements EmployeeService {
 //        employee.setCreateTime(now);
 //        employee.setUpdateTime(now);
 
-        // 设置默认密码
+        // Set the default password
         employee.setPassword(DigestUtils.md5DigestAsHex(PasswordConstant.DEFAULT_PASSWORD.getBytes()));
-        // 数据库status默认状态为1
+        // The database default status is 1
 
-        // threadLocal获取当前登录用户
+        // threadLocal Get the current logged-in user
 //        Long empId = BaseContext.getCurrentId();
 //        employee.setCreateUser(empId);
 //        employee.setUpdateUser(empId);
@@ -111,7 +111,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     public Employee getEmployeeById(Long id) {
         Employee employee = employeeMapper.getById(id);
         if (employee == null){
-            throw new BusinessException("员工id不存在");
+            throw new BusinessException("Employee id does not exist");
         }
         return employee;
     }
@@ -125,11 +125,6 @@ public class EmployeeServiceImpl implements EmployeeService {
 //        employee.setUpdateTime(LocalDateTime.now());
 
         employeeMapper.update(employee);
-    }
-
-    public static void main(String[] args) {
-        String s = DigestUtils.md5DigestAsHex("123456".getBytes());
-        System.out.println(s);
     }
 
 }

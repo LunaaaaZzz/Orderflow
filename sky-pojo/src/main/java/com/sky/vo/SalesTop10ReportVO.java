@@ -13,10 +13,10 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SalesTop10ReportVO implements Serializable {
 
-    //商品名称列表，以逗号分隔，例如：鱼香肉丝,宫保鸡丁,水煮鱼
+    //Product names, comma-separated, e.g.: Yu-Shiang Shredded Pork,Kung Pao Chicken,Sichuan Boiled Fish
     private String nameList;
 
-    //销量列表，以逗号分隔，例如：260,215,200
+    //Sales, comma-separated, e.g.: 260,215,200
     private String numberList;
 
 }
